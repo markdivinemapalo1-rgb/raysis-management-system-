@@ -44,3 +44,5 @@ async function main() {
   }
 }
 main().catch(error => { console.error(error); process.exit(1); });
+
+// Release packaging includes direct .exe and .dmg downloads for end users.
