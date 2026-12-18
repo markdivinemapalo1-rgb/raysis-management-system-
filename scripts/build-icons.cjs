@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
+// Desktop icon assets are generated from the official Raysis logo during CI.
 const sharp = require("sharp");
 const pngToIco = require("png-to-ico");
 
