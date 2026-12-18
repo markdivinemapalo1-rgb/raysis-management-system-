@@ -15,7 +15,7 @@ on:
       - ".github/workflows/build-desktop.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
@@ -55,3 +55,24 @@ jobs:
           name: Raysis-Mac-M2-Installer
           path: release/*.dmg
           if-no-files-found: error
+
+  publish-direct-installers:
+    needs: [build-windows, build-macos-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built installers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: Raysis-*-Installer
+          path: release
+          merge-multiple: true
+      - name: Publish direct installer downloads
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: desktop-installers-${{ github.run_number }}
+          name: Raysis Desktop Installers ${{ github.run_number }}
+          draft: false
+          prerelease: true
+          files: |
+            release/*.exe
+            release/*.dmg
