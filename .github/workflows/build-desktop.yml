@@ -6,6 +6,7 @@ on:
     branches: ["raysis-desktop-packaging"]
     paths:
       - "desktop/**"
+      - "package.json"
       - "index.html"
       - "manifest.webmanifest"
       - "sw.js"
