@@ -1,0 +1,62 @@
+{
+  "name": "raysis-management-system",
+  "version": "2.0.0",
+  "description": "Raysis Printing House Management System V2",
+  "author": "Raysis Printing House",
+  "private": true,
+  "main": "electron-main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64",
+    "dist:mac": "electron-builder --mac dmg --arm64"
+  },
+  "devDependencies": {
+    "electron": "^34.3.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "zm.raysis.management",
+    "productName": "Raysis Management System",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron-main.cjs",
+      "../index.html",
+      "../manifest.webmanifest",
+      "../sw.js",
+      "../icons/**/*",
+      "../raysis-logo.jpeg"
+    ],
+    "extraMetadata": {
+      "main": "electron-main.cjs"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.business"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
