@@ -8,11 +8,15 @@
   "scripts": {
     "start": "electron .",
     "dist:win": "electron-builder --win nsis --x64 --publish never",
-    "dist:mac": "electron-builder --mac dmg --arm64 --publish never"
+    "dist:mac": "electron-builder --mac dmg --arm64 --publish never",
+    "pre-dist:win": "node scripts/build-icons.cjs win",
+    "pre-dist:mac": "node scripts/build-icons.cjs mac"
   },
   "devDependencies": {
     "electron": "^34.3.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "sharp": "^0.33.5",
+    "png-to-ico": "^2.1.8"
   },
   "build": {
     "appId": "zm.raysis.management",
@@ -37,7 +41,8 @@
           ]
         }
       ],
-      "category": "public.app-category.business"
+      "category": "public.app-category.business",
+      "icon": "build/icons/raysis.icns"
     },
     "win": {
       "target": [
@@ -47,7 +52,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icons/raysis.ico"
     },
     "nsis": {
       "oneClick": false,
