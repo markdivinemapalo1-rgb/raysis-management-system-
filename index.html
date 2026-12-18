@@ -751,7 +751,48 @@ function renderInventory(){
 function parseItems(){return $('qItems').value.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const p=line.split('|').map(x=>x.trim()),priceText=(p[2]||'0').replace(/[Kk,\s]/g,'');return {description:p[0]||'',qty:Number(p[1]||1),price:Number(priceText)}})}
 function quoteObject(){const items=parseItems();return {id:Date.now(),clientOperationId:crypto.randomUUID(),cloudSaved:false,branch:$('qBranch').value,number:$('qNumber').value.trim()||'Q-'+$('qBranch').value.slice(0,1).toUpperCase()+'-'+Date.now().toString().slice(-7),date:$('qDate').value||today(),customer:$('qCustomer').value.trim(),contact:$('qContact').value.trim(),validity:Number($('qValidity').value||14),items,terms:$('qTerms').value.trim(),user:session.label,total:items.reduce((n,i)=>n+i.qty*i.price,0)}}
 function branchBusinessDetails(branch){return branch==='Chinsali'?{address:'Opposite SDA Church, Chinsali, Muchinga Province, Zambia',phone:'+260 978 991 431',email:'Silwimbaraymond00@gmail.com'}:{address:'Chilyapa Market, by the traffic lights, next to Mukel Electrical, Mansa, Luapula Province, Zambia',phone:'+260 770 247 490',email:'markdivinemapalo1@gmail.com'}}
-function quoteMarkup(q){return `<div style="max-width:850px;margin:auto;font-family:Arial;color:#111"><div style="border-bottom:5px solid #f5c400;padding-bottom:14px;display:flex;justify-content:space-between"><div><h1 style="color:#0756a6;margin:0">RAYSIS PRINTING HOUSE</h1><b>QUALITY PRINTING, QUALITY BRANDS</b><p style="margin:5px 0">${esc(branchBusinessDetails(q.branch).address)}<br>Phone: ${esc(branchBusinessDetails(q.branch).phone)}</p></div><div style="text-align:right"><h1>QUOTATION</h1><b>${esc(q.number)}</b><p>Date: ${esc(q.date)}<br>Valid for: ${q.validity} days</p></div></div><p><b>Prepared for:</b> ${esc(q.customer)}<br><b>Contact:</b> ${esc(q.contact)}<br><b>Branch:</b> ${esc(q.branch)}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="background:#eaf3fc">Description</th><th style="background:#eaf3fc">Qty</th><th style="background:#eaf3fc">Unit price</th><th style="background:#eaf3fc">Amount</th></tr></thead><tbody>${q.items.map(i=>`<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3" style="text-align:right"><b>TOTAL</b></td><td><b>${money(q.total)}</b></td></tr></tfoot></table><p><b>Terms and conditions:</b><br>${esc(q.terms||'Prices are as quoted. Production begins after confirmation and any agreed deposit.')}</p><div style="display:flex;justify-content:space-between;margin-top:55px"><span>________________________<br>Prepared by</span><span>________________________<br>Customer approval</span></div><p style="text-align:center;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:35px">Thank you for choosing Raysis Printing House.</p><div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:18px;padding-top:12px;border-top:1px solid #ddd"><img src="assets/raysis-profile-qr.svg" alt="Scan to visit the official Raysis online profile" width="82" height="82" style="width:82px;height:82px;image-rendering:pixelated"><div style="font-size:11px;color:#444;max-width:230px"><b>VISIT RAYSIS ONLINE</b><br>Scan this QR code to view our official company profile, services and branch contacts.<br>https://markdivinemapalo1-rgb.github.io/raysis-digital-profile/</div></div></div>`}
+function quoteMarkup(q){
+ const details=branchBusinessDetails(q.branch);
+ return `<style>
+ .raysis-quote{width:100%;max-width:190mm;margin:0 auto;padding:8mm;background:#fff9e5;border-left:3px solid #f5c400;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#111;overflow-wrap:anywhere}
+ .raysis-qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:4px solid #f5c400;padding-bottom:12px}
+ .raysis-qbrand{min-width:0;flex:1}.raysis-qmeta{width:34%;min-width:125px;text-align:right;overflow-wrap:anywhere}
+ .raysis-qbrand h1,.raysis-qmeta h1{font-size:clamp(18px,3vw,28px);line-height:1.15;margin:0 0 7px;color:#0756a6}
+ .raysis-qmeta h1{color:#111}.raysis-qbrand p,.raysis-qmeta p{margin:6px 0;line-height:1.4}
+ .raysis-qcustomer{margin:14px 0;line-height:1.6;overflow-wrap:anywhere}
+ .raysis-qtable{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:12px}
+ .raysis-qtable th,.raysis-qtable td{padding:8px 6px;border-bottom:1px solid #dce4ed;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:normal}
+ .raysis-qtable th{background:#eaf3fc;color:#334155;position:static}
+ .raysis-qtable th:nth-child(1),.raysis-qtable td:nth-child(1){width:44%}
+ .raysis-qtable th:nth-child(2),.raysis-qtable td:nth-child(2){width:10%;text-align:center}
+ .raysis-qtable th:nth-child(3),.raysis-qtable td:nth-child(3){width:22%;text-align:right}
+ .raysis-qtable th:nth-child(4),.raysis-qtable td:nth-child(4){width:24%;text-align:right}
+ .raysis-qterms{margin-top:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+ .raysis-qsign{display:flex;justify-content:space-between;gap:18px;margin-top:32px}
+ .raysis-qsign span{flex:1}
+ .raysis-qthanks{text-align:center;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:22px}
+ .raysis-qr{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #ddd;break-inside:avoid}
+ .raysis-qr img{width:76px;height:76px;flex:0 0 76px;image-rendering:pixelated}
+ .raysis-qrtext{font-size:11px;color:#444;max-width:230px;overflow-wrap:anywhere}
+ @media(max-width:540px){.raysis-quote{padding:12px}.raysis-qhead{gap:8px}.raysis-qbrand h1,.raysis-qmeta h1{font-size:18px}.raysis-qbrand p,.raysis-qmeta p{font-size:11px}.raysis-qmeta{width:37%;min-width:0}.raysis-qtable{font-size:10px}.raysis-qtable th,.raysis-qtable td{padding:6px 3px}.raysis-qsign{font-size:11px;gap:8px}.raysis-qr img{width:68px;height:68px;flex-basis:68px}}
+ @media print{@page{size:A4 portrait;margin:10mm}#printArea{padding:0!important}.raysis-quote{max-width:none;width:100%;padding:5mm;background:#fff9e5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.raysis-qtable{font-size:9pt}.raysis-qtable th,.raysis-qtable td{padding:5px 4px}.raysis-qr{break-inside:avoid}.raysis-qr img{width:22mm;height:22mm;flex-basis:22mm}}
+ </style>
+ <div class="raysis-quote">
+  <div class="raysis-qhead">
+   <div class="raysis-qbrand"><h1>RAYSIS PRINTING HOUSE</h1><b>QUALITY PRINTING, QUALITY BRANDS</b><p>${esc(details.address)}<br>Phone: ${esc(details.phone)}<br>Email: ${esc(details.email)}</p></div>
+   <div class="raysis-qmeta"><h1>QUOTATION</h1><b>${esc(q.number)}</b><p>Date: ${esc(q.date)}<br>Valid for: ${q.validity} days</p></div>
+  </div>
+  <div class="raysis-qcustomer"><b>Prepared for:</b> ${esc(q.customer)}<br><b>Contact:</b> ${esc(q.contact)}<br><b>Branch:</b> ${esc(q.branch)}</div>
+  <table class="raysis-qtable"><thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead>
+   <tbody>${q.items.map(i=>`<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td colspan="3" style="text-align:right"><b>TOTAL</b></td><td style="text-align:right"><b>${money(q.total)}</b></td></tr></tfoot>
+  </table>
+  <div class="raysis-qterms"><b>Terms and conditions:</b><br>${esc(q.terms||'Prices are as quoted. Production begins after confirmation and any agreed deposit.')}</div>
+  <div class="raysis-qsign"><span>________________________<br>Prepared by</span><span>________________________<br>Customer approval</span></div>
+  <div class="raysis-qthanks">Thank you for choosing Raysis Printing House.</div>
+  <div class="raysis-qr"><img src="assets/raysis-profile-qr.svg" alt="QR code linking to the official Raysis online profile"><div class="raysis-qrtext"><b>VISIT RAYSIS ONLINE</b><br>Scan to view our official company profile, services and branch contacts.<br>markdivinemapalo1-rgb.github.io/raysis-digital-profile</div></div>
+ </div>`;
+}
 function previewQuote(){const q=quoteObject();if(!q.customer||!q.items.length||q.items.some(i=>!i.description||i.qty<=0||i.price<0)){alert('Enter a customer and at least one valid item line: Description | Qty | Unit price.');return}lastQuote=q;$('quotePreview').classList.remove('hidden');$('quotePreview').innerHTML=quoteMarkup(q)}
 function printQuote(){if(!lastQuote)previewQuote();if(!lastQuote)return;$('printArea').innerHTML=quoteMarkup(lastQuote);window.print()}
 function saveQuote(){const q=quoteObject();if(!q.customer||!q.items.length||q.items.some(i=>!i.description||!Number.isFinite(i.qty)||i.qty<=0||!Number.isFinite(i.price)||i.price<0)||!Number.isFinite(q.total)){alert('Enter a customer and valid item lines: Description | Qty | Unit price. Use 200 or K200 for the price.');return}if(db.quotes.some(x=>x.number===q.number)){alert('That quotation number already exists.');return}db.quotes.unshift(q);log('Quotation saved',q.number+' • '+q.customer+' • '+money(q.total));persist();lastQuote=q;renderQuotes();renderDashboard();alert('Quotation saved. When the customer accepts it, use Accept & create sale to record payment and generate the linked invoice and delivery note.')}
