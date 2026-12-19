@@ -178,7 +178,6 @@ Implemented in the current development branch:
 
 Not yet implemented or verified:
 - Supplier purchase orders and cost/valuation workflows.
-- Supplier purchase orders and cost/valuation workflows.
 - Controlled branch transfers, returns, warranty and repairs.
 - Retail sales integration with the V2 payment ledger/cashbook and consolidated profit reports.
 - Offline queue/idempotent retry for retail operations.
