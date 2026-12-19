@@ -35,21 +35,25 @@ Retail accessory sales validate stock server-side, record receipts and deduct qu
 
 ## 7. Branch transfers
 
-Quantity-based transfers use a two-step dispatch/receipt process. A draft requires a matching active SKU in both branches and does not change stock. Dispatch locks and deducts source stock and records a transfer_out movement. Receipt is restricted to the destination branch (or CEO), adds stock and records transfer_in. RPCs: create_retail_transfer, dispatch_retail_transfer and receive_retail_transfer. Transfers cannot be dispatched or received twice. Handset transfers, partial receipts and discrepancy handling remain pending.
+Quantity-based transfers use a two-step dispatch/receipt process. A draft requires a matching active SKU in both branches and does not change stock. Dispatch locks and deducts source stock and records a transfer_out movement. Receipt is restricted to the destination branch (or CEO), adds stock and records transfer_in. RPCs: create_retail_transfer, dispatch_retail_transfer and receive_retail_transfer. Transfers cannot be dispatched or received twice. Serialized handset transfers are implemented in migration 004 using a draft/dispatch/receive lifecycle and an in_transit device status; identity and IMEI are preserved. Partial receipts and discrepancy handling remain pending.
 
 ## 8. Warranty, returns and repairs
 
 Maintain warranty provider/terms, start and end dates, customer and sale references, claim/repair notes, status and resolution. Returns and exchanges must use controlled workflows and audit records; they must not silently erase the original sale.
 
-## 9. CEO reporting
+## 9. Warranty, returns and repairs
+
+Migration 005 adds handset service cases for customer returns, warranty claims and repairs. Each case links to the physical device and, where applicable, its original handset sale. Active cases prevent another open case on the same device. Device status changes are performed by controlled RPCs and audited. Return-case refund amounts are recorded for reference only; no payment or refund is posted to the V2 ledger. A previously sold handset cannot be restocked through a warranty/repair case.
+
+## 10. CEO reporting
 
 Provide consolidated and branch-filtered views for handset status, accessory quantities, low-stock alerts, stock valuation, retail revenue, gross profit, supplier purchases, transfers and warranty/return cases.
 
-## 10. Security, offline and data integrity
+## 11. Security, offline and data integrity
 
 Reuse existing authentication, profiles, RLS and audit patterns. Enforce stock and uniqueness constraints in the database. Use idempotent operation IDs for offline retry-safe writes. Test concurrent operations, branch isolation, backup/restore and V2 regression in staging. Never put service-role secrets in browser code. Production changes require backup, staging evidence and CEO sign-off.
 
-## 11. Current branch implementation status (19 December 2026)
+## 12. Current branch implementation status (19 December 2026)
 
 Implemented in development branch:
 - Branch-specific quantity retail catalogue, stock receipts and atomic retail sales.
@@ -57,12 +61,13 @@ Implemented in development branch:
 - RLS policies and audit triggers for retail and handset data.
 - Supplier directory and transactional purchase receipts for quantity-based retail products.
 - Draft/dispatch/receive transfers for quantity-based products, with branch-scoped permissions and stock movements.
+- Serialized handset draft/dispatch/receive transfers with an in-transit state and identity preservation.
+- Returns, warranty and repair case records with controlled case resolution and handset status transitions.
 - Weighted-average cost for new retail purchases, cost snapshots on retail and handset sales, and a branch-filtered gross-profit summary view.
 
 Not yet implemented or verified:
-- Multi-line purchase entry and serialized handset supplier intake/transfers.
-- Returns, warranty and repairs.
-- Retail sales integration with V2 payment ledger/cashbook.
+- Multi-line purchase entry and serialized handset supplier intake.
+- Retail sales integration with V2 payment ledger/cashbook; service-case refund amounts are not yet posted to the ledger.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
 - Offline queue/idempotent retry for V3 retail/handset writes.
 - Live Supabase migration execution, real-account branch-isolation tests, concurrency tests and production deployment.
