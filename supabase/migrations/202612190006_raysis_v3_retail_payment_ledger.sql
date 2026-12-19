@@ -89,6 +89,7 @@ begin
 
  select * into v_existing from public.v3_retail_payments where client_operation_id=p_client_operation_id;
  if found then
+  if v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
   if v_existing.sale_type<>p_sale_type or v_existing.sale_id<>p_sale_id or v_existing.amount<>p_amount or v_existing.payment_method<>v_method
      or v_existing.reference_number is distinct from nullif(trim(p_reference_number),'')
      or v_existing.notes is distinct from nullif(trim(p_notes),'') then
@@ -109,6 +110,7 @@ begin
  -- Recheck after acquiring the sale row lock to serialize same-sale payments.
  select * into v_existing from public.v3_retail_payments where client_operation_id=p_client_operation_id;
  if found then
+  if v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
   if v_existing.sale_type<>p_sale_type or v_existing.sale_id<>p_sale_id or v_existing.amount<>p_amount or v_existing.payment_method<>v_method
      or v_existing.reference_number is distinct from nullif(trim(p_reference_number),'')
      or v_existing.notes is distinct from nullif(trim(p_notes),'') then
@@ -122,6 +124,7 @@ begin
  on conflict(client_operation_id) do nothing returning id into v_payment_id;
  if v_payment_id is null then
   select * into v_existing from public.v3_retail_payments where client_operation_id=p_client_operation_id;
+  if found and v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
   if not found or v_existing.sale_type<>p_sale_type or v_existing.sale_id<>p_sale_id or v_existing.amount<>p_amount or v_existing.payment_method<>v_method
      or v_existing.reference_number is distinct from nullif(trim(p_reference_number),'')
      or v_existing.notes is distinct from nullif(trim(p_notes),'') then
