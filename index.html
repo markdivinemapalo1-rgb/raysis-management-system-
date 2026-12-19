@@ -1195,7 +1195,12 @@ function v3CacheKey(prefix){return prefix+(session?.userId||'guest')+'_'+(sessio
 function readV3Cache(prefix){try{return JSON.parse(localStorage.getItem(v3CacheKey(prefix))||'null')}catch(e){return null;}}
 function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),JSON.stringify({...value,cachedAt:value.cachedAt||new Date().toISOString()}));return true}catch(e){return false;}}
 function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(e){return [];}}
-function writeV3SaleQueue(rows){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();}
+function writeV3SaleQueue(rows){
+ const latest=readV3SaleQueue(),merged=new Map(latest.map(op=>[op.id,op]));
+ rows.forEach(op=>{const current=merged.get(op.id);merged.set(op.id,current?{...current,...op}:op);});
+ localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3SaleQueue();
+}
+function removeV3SaleQueueOperation(id){writeV3SaleQueue(readV3SaleQueue().filter(op=>op.id!==id));}
 function v3UserQueue(){return readV3SaleQueue().filter(op=>op.userId===session?.userId&&(session.branch==='All'||op.branch===session.branch));}
 // Local reservations are shared across accounts on this device for the same branch. Queue visibility and cloud sync remain account-scoped.
 function v3LocalPendingQueue(){return readV3SaleQueue().filter(op=>['pending','sending'].includes(op.status)&&(session?.branch==='All'||op.branch===session?.branch));}
@@ -1211,7 +1216,7 @@ function dismissV3SaleOperation(id){
  const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);
  if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
  if(!confirm('Remove this rejected local sale attempt? The server did not confirm it as a sale. You can correct the issue and enter a new sale.'))return;
- writeV3SaleQueue(rows.filter(x=>x.id!==id));
+ removeV3SaleQueueOperation(id);
 }
 async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
 async function flushV3SaleQueue(){
@@ -1280,7 +1285,12 @@ async function renderV3Payments(){
 }
 const V3_PAYMENT_QUEUE_KEY='raysis_v3_payment_queue_v1';
 function readV3PaymentQueue(){try{const q=JSON.parse(localStorage.getItem(V3_PAYMENT_QUEUE_KEY)||'[]');return Array.isArray(q)?q:[]}catch(e){return [];}}
-function writeV3PaymentQueue(q){localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(q));renderV3PaymentQueue();}
+function writeV3PaymentQueue(q){
+ const latest=readV3PaymentQueue(),merged=new Map(latest.map(op=>[op.id,op]));
+ q.forEach(op=>{const current=merged.get(op.id);merged.set(op.id,current?{...current,...op}:op);});
+ localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3PaymentQueue();
+}
+function removeV3PaymentQueueOperation(id){writeV3PaymentQueue(readV3PaymentQueue().filter(op=>op.id!==id));}
 function renderV3PaymentQueue(){
  const host=$('v3PaymentQueueTable');if(!host)return;
  const rows=readV3PaymentQueue().filter(x=>x.userId===session?.userId&&(session.branch==='All'||x.branch===session.branch));
@@ -1290,7 +1300,7 @@ function dismissV3Payment(id){
  const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
  if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
  if(!confirm('Remove this rejected local payment attempt? The server did not confirm it.'))return;
- writeV3PaymentQueue(q.filter(x=>x.id!==id));
+ removeV3PaymentQueueOperation(id);
 }
 async function retryV3Payment(id){
  const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
