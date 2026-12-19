@@ -1200,7 +1200,7 @@ function writeV3SaleQueue(rows){
  rows.forEach(op=>{const current=merged.get(op.id);merged.set(op.id,current?{...current,...op}:op);});
  localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3SaleQueue();
 }
-function removeV3SaleQueueOperation(id){writeV3SaleQueue(readV3SaleQueue().filter(op=>op.id!==id));}
+function removeV3SaleQueueOperation(id){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(readV3SaleQueue().filter(op=>op.id!==id)));renderV3SaleQueue();}
 function v3UserQueue(){return readV3SaleQueue().filter(op=>op.userId===session?.userId&&(session.branch==='All'||op.branch===session.branch));}
 // Local reservations are shared across accounts on this device for the same branch. Queue visibility and cloud sync remain account-scoped.
 function v3LocalPendingQueue(){return readV3SaleQueue().filter(op=>['pending','sending'].includes(op.status)&&(session?.branch==='All'||op.branch===session?.branch));}
@@ -1290,7 +1290,7 @@ function writeV3PaymentQueue(q){
  q.forEach(op=>{const current=merged.get(op.id);merged.set(op.id,current?{...current,...op}:op);});
  localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3PaymentQueue();
 }
-function removeV3PaymentQueueOperation(id){writeV3PaymentQueue(readV3PaymentQueue().filter(op=>op.id!==id));}
+function removeV3PaymentQueueOperation(id){localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(readV3PaymentQueue().filter(op=>op.id!==id)));renderV3PaymentQueue();}
 function renderV3PaymentQueue(){
  const host=$('v3PaymentQueueTable');if(!host)return;
  const rows=readV3PaymentQueue().filter(x=>x.userId===session?.userId&&(session.branch==='All'||x.branch===session.branch));
