@@ -318,6 +318,18 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Payment method</label><select id="phoneSaleMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
 <div class="field span3"><label>Payment reference</label><input id="phoneSaleRef"></div>
 </div><div class="actions"><button onclick="sellPhoneDevice()">Complete handset sale</button></div></div>
+<div class="panel"><h2>Returns, warranty & repairs</h2><div class="formgrid">
+<div class="field"><label>Handset</label><select id="phoneCaseDevice"></select></div>
+<div class="field"><label>Case type</label><select id="phoneCaseType"><option value="return">Customer return</option><option value="warranty">Warranty claim</option><option value="repair">Repair</option></select></div>
+<div class="field span2"><label>Original handset sale (required for return / warranty)</label><select id="phoneCaseSale"></select></div>
+<div class="field"><label>Customer name</label><input id="phoneCaseCustomer"></div>
+<div class="field"><label>Customer phone</label><input id="phoneCasePhone"></div>
+<div class="field"><label>Warranty start</label><input id="phoneCaseWarrantyStart" type="date"></div>
+<div class="field"><label>Warranty end</label><input id="phoneCaseWarrantyEnd" type="date"></div>
+<div class="field span3"><label>Fault / return reason</label><input id="phoneCaseIssue" placeholder="Describe the issue or reason for return"></div>
+</div><div class="actions"><button onclick="openPhoneServiceCase()">Open service case</button></div>
+<div id="phoneServiceCasesTable" class="tablewrap"></div>
+<p class="muted">Refund amounts recorded here are for case documentation only; this workflow does not issue a cash refund or post to the payment ledger. Resolve only after the handset has been inspected and the disposition agreed.</p></div>
 <div class="panel"><h2>Transfer an individual handset</h2><div class="formgrid">
 <div class="field span2"><label>Available handset at source branch</label><select id="phoneTransferDevice" onchange="refreshPhoneTransferDestination()"></select></div>
 <div class="field"><label>Destination branch</label><select id="phoneTransferDestination"><option>Mansa</option><option>Chinsali</option></select></div>
@@ -1221,6 +1233,29 @@ function refreshPhoneTransferDestination(){
   $('phoneTransferDestination').value=device.current_branch==='Mansa'?'Chinsali':'Mansa';
  }
 }
+async function openPhoneServiceCase(){
+ if(!session||!cloudReady)return;
+ const device=Number($('phoneCaseDevice').value),type=$('phoneCaseType').value,sale=Number($('phoneCaseSale').value)||null;
+ const customer=$('phoneCaseCustomer').value.trim(),phone=$('phoneCasePhone').value.trim(),issue=$('phoneCaseIssue').value.trim();
+ const start=$('phoneCaseWarrantyStart').value||null,end=$('phoneCaseWarrantyEnd').value||null;
+ if(!device||!customer||!issue){alert('Select a handset and enter the customer name and fault / return reason.');return;}
+ if(['return','warranty'].includes(type)&&!sale){alert('Select the original handset sale for a return or warranty claim.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('open_phone_service_case',{p_device_id:device,p_case_type:type,p_customer_name:customer,p_customer_phone:phone||null,p_issue_description:issue,p_phone_sale_id:sale,p_warranty_start:start,p_warranty_end:end});
+  if(error)throw error;
+  ['phoneCaseCustomer','phoneCasePhone','phoneCaseIssue','phoneCaseWarrantyStart','phoneCaseWarrantyEnd'].forEach(id=>$(id).value='');
+  await renderPhones();alert('After-sales case opened. Case ID: '+data);
+ }catch(e){alert('Could not open after-sales case: '+(e.message||e));}
+}
+async function updatePhoneServiceCase(id){
+ const status=$('phoneCaseStatus'+id).value,resolution=$('phoneCaseResolution'+id).value,refund=Number($('phoneCaseRefund'+id).value||0);
+ if(status==='resolved'&&!confirm('Resolve this case with disposition: '+resolution.replaceAll('_',' ')+'? This updates handset stock status.'))return;
+ try{
+  const {error}=await supabaseClient.rpc('update_phone_service_case',{p_case_id:id,p_status:status,p_resolution:status==='resolved'?resolution:null,p_refund_amount:refund,p_resolution_notes:null});
+  if(error)throw error;await renderPhones();alert('Service case updated.');
+ }catch(e){alert('Could not update service case: '+(e.message||e));}
+}
+
 async function createPhoneTransfer(){
  if(!session||!cloudReady)return;
  const device=Number($('phoneTransferDevice').value),destination=$('phoneTransferDestination').value,reason=$('phoneTransferReason').value.trim();
@@ -1247,14 +1282,15 @@ async function renderPhones(){
  if(!session||!supabaseClient||!cloudReady)return;
  $('phoneDevicesTable').textContent='Loading handset register…';
  try{
-  const [cr,dr,sr,tr]=await Promise.all([
+  const [cr,dr,sr,tr,svc]=await Promise.all([
    supabaseClient.from('phone_catalogue').select('*').eq('active',true).order('brand'),
    supabaseClient.from('phone_devices').select('*').order('created_at',{ascending:false}),
    supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(50),
-   supabaseClient.from('phone_transfers').select('*').order('created_at',{ascending:false}).limit(50)
+   supabaseClient.from('phone_transfers').select('*').order('created_at',{ascending:false}).limit(50),
+   supabaseClient.from('phone_service_cases').select('*').order('opened_at',{ascending:false}).limit(50)
   ]);
-  if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;if(tr.error)throw tr.error;
-  const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[];
+  if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;if(tr.error)throw tr.error;if(svc.error)throw svc.error;
+  const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[],serviceCases=svc.data||[];
   retailPhoneCatalogue=catalogues;
   $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
   if(session.branch!=='All')$('phoneBranch').value=session.branch;
@@ -1272,6 +1308,13 @@ async function renderPhones(){
    if(t.status==='dispatched'&&(session.branch==='All'||session.branch===t.destination_branch))action='<button class="small" onclick="receivePhoneTransfer('+Number(t.id)+')">Confirm receipt</button>';
    return '<tr><td>'+esc(t.transfer_reference)+'</td><td>'+esc(t.inventory_code)+'</td><td>'+esc(t.imei1)+'</td><td>'+esc(t.source_branch)+' → '+esc(t.destination_branch)+'</td><td>'+esc(t.status)+'</td><td>'+action+'</td></tr>';
   }).join('')+'</tbody></table>':'<div class="empty">No handset transfers yet.</div>';
+  const caseDevices=devices.filter(d=>['sold','returned','in_stock','under_repair'].includes(d.stock_status));
+  $('phoneCaseDevice').innerHTML=caseDevices.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.inventory_code)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • '+esc(d.stock_status)+'</option>').join('')||'<option value="">No eligible handsets</option>';
+  $('phoneCaseSale').innerHTML=sales.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.receipt_number)+' • '+esc(s.brand)+' '+esc(s.model)+' • '+esc(s.customer_name)+'</option>').join('')||'<option value="">No handset sales</option>';
+  $('phoneServiceCasesTable').innerHTML=serviceCases.length?'<table><thead><tr><th>Case</th><th>Type</th><th>Inventory</th><th>Customer</th><th>Issue</th><th>Status</th><th>Resolution</th><th>Refund record (K)</th><th>Action</th></tr></thead><tbody>'+serviceCases.map(k=>{
+   const closed=['resolved','rejected'].includes(k.status);
+   return '<tr><td>'+esc(k.case_reference)+'</td><td>'+esc(k.case_type)+'</td><td>'+esc(k.device_id)+'</td><td>'+esc(k.customer_name)+'</td><td>'+esc(k.issue_description)+'</td><td>'+(closed?esc(k.status):'<select id="phoneCaseStatus'+Number(k.id)+'"><option value="open" '+(k.status==='open'?'selected':'')+'>Open</option><option value="diagnosing" '+(k.status==='diagnosing'?'selected':'')+'>Diagnosing</option><option value="awaiting_parts" '+(k.status==='awaiting_parts'?'selected':'')+'>Awaiting parts</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select>')+'</td><td>'+(closed?esc(k.resolution||'—'):'<select id="phoneCaseResolution'+Number(k.id)+'"><option value="restock">Return to stock</option><option value="returned_to_customer">Release to customer</option><option value="written_off">Write off</option></select>')+'</td><td>'+(closed?money(k.refund_amount):'<input id="phoneCaseRefund'+Number(k.id)+'" type="number" min="0" step="0.01" value="0" style="width:100px">')+'</td><td>'+(closed?'—':'<button class="small" onclick="updatePhoneServiceCase('+Number(k.id)+')">Update case</button>')+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">No after-sales cases recorded yet.</div>';
   $('phoneDevicesTable').innerHTML=devices.length?'<table><thead><tr><th>Inventory ID</th><th>Branch</th><th>Model</th><th>RAM / storage</th><th>Colour</th><th>IMEI 1</th><th>IMEI 2</th><th>Serial</th><th>Cost</th><th>Selling price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.ram_snapshot||'—')+' / '+esc(d.storage_snapshot||'—')+'</td><td>'+esc(d.colour_snapshot||'—')+'</td><td>'+esc(d.imei1)+'</td><td>'+esc(d.imei2||'—')+'</td><td>'+esc(d.serial_number||'—')+'</td><td>'+money(d.purchase_price)+'</td><td>'+money(d.selling_price)+'</td><td><span class="tag '+(d.stock_status==='in_stock'?'paid':d.stock_status==='sold'?'unpaid':'partial')+'">'+esc(d.stock_status)+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">No individual handsets registered yet.</div>';
   $('phoneSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Device</th><th>Branch</th><th>IMEI</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.brand)+' '+esc(s.model)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.imei1)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset sales yet.</div>';
  }catch(e){
