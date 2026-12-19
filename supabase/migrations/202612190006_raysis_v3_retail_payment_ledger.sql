@@ -109,7 +109,9 @@ begin
  -- Recheck after acquiring the sale row lock to serialize same-sale payments.
  select * into v_existing from public.v3_retail_payments where client_operation_id=p_client_operation_id;
  if found then
-  if v_existing.sale_type<>p_sale_type or v_existing.sale_id<>p_sale_id or v_existing.amount<>p_amount or v_existing.payment_method<>v_method then
+  if v_existing.sale_type<>p_sale_type or v_existing.sale_id<>p_sale_id or v_existing.amount<>p_amount or v_existing.payment_method<>v_method
+     or v_existing.reference_number is distinct from nullif(trim(p_reference_number),'')
+     or v_existing.notes is distinct from nullif(trim(p_notes),'') then
    raise exception 'Payment operation ID already belongs to a different payment';
   end if;
   return v_existing.id;
