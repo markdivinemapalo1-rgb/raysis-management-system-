@@ -20,7 +20,8 @@ create or replace function public.record_retail_sale_idempotent(
   p_amount_paid numeric,
   p_payment_method text,
   p_payment_reference text,
-  p_client_operation_id uuid
+  p_client_operation_id uuid,
+  p_expected_unit_price numeric
 ) returns bigint
 language plpgsql security definer set search_path=public,auth
 as $$
@@ -38,6 +39,7 @@ declare
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_client_operation_id is null then raise exception 'Client operation ID is required'; end if;
+  if p_expected_unit_price is null or p_expected_unit_price<=0 then raise exception 'Expected product price is required'; end if;
   if p_quantity is null or p_quantity <= 0 then raise exception 'Quantity must be greater than zero'; end if;
   if nullif(trim(p_customer_name),'') is null then raise exception 'Customer name is required'; end if;
   v_method := nullif(trim(p_payment_method),'');
@@ -50,7 +52,7 @@ begin
   select * into v_existing from public.retail_sales where client_operation_id=p_client_operation_id;
   if found then
     if v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
-    if v_existing.product_id<>p_product_id or v_existing.quantity<>p_quantity
+    if v_existing.product_id<>p_product_id or v_existing.quantity<>p_quantity or v_existing.unit_price<>p_expected_unit_price
        or v_existing.customer_name<>trim(p_customer_name)
        or v_existing.customer_phone is distinct from v_phone
        or v_existing.amount_paid<>coalesce(p_amount_paid,0)
@@ -77,6 +79,7 @@ begin
     end if;
     return v_existing.id;
   end if;
+  if v_product.selling_price<>p_expected_unit_price then raise exception 'Product price changed since this device cached the catalogue. Refresh and enter the sale again.'; end if;
   if v_product.quantity_on_hand<p_quantity then raise exception 'Insufficient stock'; end if;
   v_total:=round(v_product.selling_price*p_quantity,2);
   if coalesce(p_amount_paid,0)>v_total then raise exception 'Invalid amount paid'; end if;
@@ -122,7 +125,8 @@ create or replace function public.record_phone_sale_idempotent(
   p_amount_paid numeric,
   p_payment_method text,
   p_payment_reference text,
-  p_client_operation_id uuid
+  p_client_operation_id uuid,
+  p_expected_selling_price numeric
 ) returns bigint
 language plpgsql security definer set search_path=public,auth
 as $$
@@ -139,6 +143,7 @@ declare
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   if p_client_operation_id is null then raise exception 'Client operation ID is required'; end if;
+  if p_expected_selling_price is null or p_expected_selling_price<=0 then raise exception 'Expected handset price is required'; end if;
   if nullif(trim(p_customer_name),'') is null then raise exception 'Customer name is required'; end if;
   v_method:=nullif(trim(p_payment_method),'');
   v_reference:=nullif(trim(p_payment_reference),'');
@@ -150,7 +155,7 @@ begin
   select * into v_existing from public.phone_sales where client_operation_id=p_client_operation_id;
   if found then
     if v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
-    if v_existing.device_id<>p_device_id or v_existing.customer_name<>trim(p_customer_name)
+    if v_existing.device_id<>p_device_id or v_existing.total_amount<>p_expected_selling_price or v_existing.customer_name<>trim(p_customer_name)
        or v_existing.customer_phone is distinct from v_phone
        or v_existing.amount_paid<>coalesce(p_amount_paid,0)
        or v_existing.payment_method is distinct from v_method
@@ -175,6 +180,7 @@ begin
     end if;
     return v_existing.id;
   end if;
+  if v_device.selling_price<>p_expected_selling_price then raise exception 'Handset price changed since this device cached the register. Refresh and enter the sale again.'; end if;
   if v_device.stock_status<>'in_stock' then raise exception 'This handset is not available for sale'; end if;
   if coalesce(p_amount_paid,0)>v_device.selling_price then raise exception 'Invalid amount paid'; end if;
   if v_method='Airtel Money' and (v_reference is null or v_phone is null) then
@@ -209,8 +215,8 @@ begin
   return v_sale_id;
 end $$;
 
-revoke all on function public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid) from public,anon;
-revoke all on function public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid) from public,anon;
+revoke all on function public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid,numeric) from public,anon;
+revoke all on function public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric) from public,anon;
 grant execute on function public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid) to authenticated;
 grant execute on function public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid) to authenticated;
 
