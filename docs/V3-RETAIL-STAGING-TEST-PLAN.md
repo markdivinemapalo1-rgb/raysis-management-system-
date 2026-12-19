@@ -61,14 +61,12 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Reconnect; confirm each operation retries with its original UUID, stock is deducted once and handset status changes once.
 - [ ] Simulate a timeout after server commit; confirm retry returns the original sale ID and does not duplicate stock/payment entries.
 - [ ] Create conflicting offline sales on two devices; confirm the server accepts only valid stock and rejected sales are marked needs_attention without silent deletion.
-- [ ] Confirm queue records are scoped to the signed-in user and branch; another user cannot sync or inspect the first user's queued sales.
+- [ ] Confirm queue records are scoped to the signed-in user and branch; another user cannot sync or inspect the first user's queued sales.\n- [ ] On one shared device, sign in as a second user in the same branch while the first user has a pending offline sale; confirm the second user sees no private sale details but the local stock reservation still reduces available quantity.\n- [ ] Confirm the first user's pending sale syncs only after that same user signs in again.
 - [ ] Confirm the cache is refreshed from the server after a retail sale is confirmed; if refresh fails, local stock is decremented without falsely refreshing the snapshot timestamp.
 - [ ] Confirm a handset disappears from the local available-device cache after its sale is confirmed.
 - [ ] Confirm a provisional offline receipt reference remains visible in the queue and is replaced with the server receipt number after confirmation.
 - [ ] Change a product price while a retail sale is queued offline; confirm sync rejects the stale price and does not sell at an undisclosed new price.
 - [ ] Change a handset selling price while its sale is queued offline; confirm sync rejects the stale price and requires the cashier to refresh and re-enter the sale.
-
-## Idempotent retail and handset sale retries
 
 ## Idempotent retail and handset sale retries
 - [ ] Call record_retail_sale_idempotent with a new UUID; confirm exactly one sale and one stock deduction.
