@@ -51,12 +51,36 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Verify source users cannot receive for destination and destination users cannot dispatch for source.
 - [ ] Verify transfer history is visible to both involved branches and CEO.
 
-## V3 browser sale retry queue\n- [ ] Start a retail sale while online, interrupt the response after submission, then reconnect; confirm the queue retries with the same operation ID and the sale is created once.\n- [ ] Repeat for a handset sale; confirm the device is marked sold once.\n- [ ] Reload the browser while a sale is awaiting confirmation; sign in online and confirm the persisted queue resumes.\n- [ ] Confirm a definitive database rejection is shown as needing attention and is not automatically retried forever.\n- [ ] Confirm the app does not claim a new V3 sale can be started while offline; offline catalogue/device caching and stock reservation remain out of scope.\n\n## Idempotent retail and handset sale retries
+## Offline-first V3 retail and handset sales
+- [ ] Sign in online as Mansa and open Retail & Electronics; confirm the retail catalogue and in-stock handset register are cached for that user and branch.
+- [ ] Reload and enter offline mode with the same account; confirm the cached product and handset selectors remain available.
+- [ ] Record a retail sale offline; confirm a durable queue row and stable operation UUID are stored before any cloud request.
+- [ ] Record another offline retail sale for the same SKU; confirm local available quantity is reduced by the first queued quantity and overselling the local snapshot is blocked.
+- [ ] Record a handset sale offline; confirm the device is locally reserved and cannot be selected for another sale on that device.
+- [ ] Close/reopen the PWA while offline; confirm queued sales and local reservations survive reload.
+- [ ] Reconnect; confirm each operation retries with its original UUID, stock is deducted once and handset status changes once.
+- [ ] Simulate a timeout after server commit; confirm retry returns the original sale ID and does not duplicate stock/payment entries.
+- [ ] Create conflicting offline sales on two devices; confirm the server accepts only valid stock and rejected sales are marked needs_attention without silent deletion.
+- [ ] Confirm queue records are scoped to the signed-in user and branch; another user cannot sync or inspect the first user's queued sales.
+- [ ] Confirm the cache is refreshed/decremented after cloud confirmation and a stale snapshot is visibly timestamped.
+
+## Idempotent retail and handset sale retries
+
+## Idempotent retail and handset sale retries
 - [ ] Call record_retail_sale_idempotent with a new UUID; confirm exactly one sale and one stock deduction.
 - [ ] Retry the identical request with the same UUID; confirm the same sale ID is returned and stock is not deducted again.
 - [ ] Reuse the UUID with a different product, quantity, customer or payment details; expect rejection.
 - [ ] Repeat the same checks for record_phone_sale_idempotent; confirm the handset is sold only once.
 - [ ] Simulate a response timeout after the server commits, then retry with the original UUID; confirm the original sale ID is returned.
+
+## Unified financial reporting
+- [ ] Select a date range and confirm printing sales, retail sales and handset sales are included in total recorded sales.
+- [ ] Confirm the branch table separates print, retail and handset sales and shows the combined total.
+- [ ] Confirm V3 initial deposits and additional payments are included once from v3_retail_payments, grouped by actual payment receipt date.
+- [ ] Confirm V3 outstanding balances are calculated from total_amount less amount_paid for retail/handset sales created in the selected period.
+- [ ] Verify CEO sees both branches and each branch account sees only its own totals.
+- [ ] Reconcile selected-period V3 receipts against v3_retail_payments rows and initial-deposit triggers; ensure no payment is counted twice.
+- [ ] Confirm the report displays a clear warning when V3 migration/payment data is unavailable.
 
 ## V3 retail and handset payment ledger
 - [ ] Create a retail sale with an initial deposit and confirm one initial payment ledger row is created.
