@@ -318,6 +318,12 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Payment method</label><select id="phoneSaleMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
 <div class="field span3"><label>Payment reference</label><input id="phoneSaleRef"></div>
 </div><div class="actions"><button onclick="sellPhoneDevice()">Complete handset sale</button></div></div>
+<div class="panel"><h2>Transfer an individual handset</h2><div class="formgrid">
+<div class="field span2"><label>Available handset at source branch</label><select id="phoneTransferDevice"></select></div>
+<div class="field"><label>Destination branch</label><select id="phoneTransferDestination"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field span2"><label>Transfer reason / dispatch note</label><input id="phoneTransferReason" placeholder="Branch replenishment / request"></div>
+</div><div class="actions"><button onclick="createPhoneTransfer()">Create handset transfer</button></div><div id="phoneTransferTable" class="tablewrap"></div>
+<p class="muted">The phone is marked in transit at dispatch. The destination branch must confirm physical receipt before it becomes available in that branch. IMEI and inventory identity remain unchanged.</p></div>
 <div class="panel"><div class="panel-head"><h2>Individual handset register</h2><button class="small secondary" onclick="renderPhones()">Refresh phones</button></div><div id="phoneDevicesTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Recent handset sales</h2><div id="phoneSalesTable" class="tablewrap"></div></div>
 <div class="note">Apply the V3 SQL migration before using this module. Retail inventory is separate from print-material inventory.</div>
@@ -1208,23 +1214,55 @@ async function sellRetailProduct(){
 }
 
 
+async function createPhoneTransfer(){
+ if(!session||!cloudReady)return;
+ const device=Number($('phoneTransferDevice').value),destination=$('phoneTransferDestination').value,reason=$('phoneTransferReason').value.trim();
+ if(!device){alert('Select an available handset.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('create_phone_transfer',{p_device_id:device,p_destination_branch:destination,p_reason:reason||null});
+  if(error)throw error;
+  $('phoneTransferReason').value='';
+  await renderPhones();alert('Handset transfer created. Dispatch it when the phone physically leaves the source branch. Reference ID: '+data);
+ }catch(e){alert('Could not create handset transfer: '+(e.message||e));}
+}
+async function dispatchPhoneTransfer(id){
+ if(!confirm('Dispatch this handset? It will be marked in transit and cannot be sold.'))return;
+ try{const {error}=await supabaseClient.rpc('dispatch_phone_transfer',{p_transfer_id:id});if(error)throw error;await renderPhones();alert('Handset dispatched.');}
+ catch(e){alert('Handset dispatch failed: '+(e.message||e));}
+}
+async function receivePhoneTransfer(id){
+ if(!confirm('Confirm that this exact handset and IMEI have physically arrived at your branch?'))return;
+ try{const {error}=await supabaseClient.rpc('receive_phone_transfer',{p_transfer_id:id});if(error)throw error;await renderPhones();alert('Handset received. Its branch has been updated.');}
+ catch(e){alert('Handset receipt failed: '+(e.message||e));}
+}
+
 async function renderPhones(){
  if(!session||!supabaseClient||!cloudReady)return;
  $('phoneDevicesTable').textContent='Loading handset register…';
  try{
-  const [cr,dr,sr]=await Promise.all([
+  const [cr,dr,sr,tr]=await Promise.all([
    supabaseClient.from('phone_catalogue').select('*').eq('active',true).order('brand'),
    supabaseClient.from('phone_devices').select('*').order('created_at',{ascending:false}),
-   supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(50)
+   supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(50),
+   supabaseClient.from('phone_transfers').select('*').order('created_at',{ascending:false}).limit(50)
   ]);
-  if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;
-  const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[];
+  if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;if(tr.error)throw tr.error;
+  const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[];
   retailPhoneCatalogue=catalogues;
   $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
   if(session.branch!=='All')$('phoneBranch').value=session.branch;
   $('phoneBranch').disabled=session.branch!=='All';
   const available=devices.filter(d=>d.stock_status==='in_stock');
   $('phoneSaleDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
+  $('phoneTransferDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
+  if(session.branch!=='All'){$('phoneTransferDestination').value=session.branch==='Mansa'?'Chinsali':'Mansa';$('phoneTransferDestination').disabled=true;}
+  else $('phoneTransferDestination').disabled=false;
+  $('phoneTransferTable').innerHTML=transfers.length?'<table><thead><tr><th>Reference</th><th>Inventory</th><th>IMEI</th><th>Route</th><th>Status</th><th>Action</th></tr></thead><tbody>'+transfers.map(t=>{
+   let action='';
+   if(t.status==='draft'&&(session.branch==='All'||session.branch===t.source_branch))action='<button class="small" onclick="dispatchPhoneTransfer('+Number(t.id)+')">Dispatch</button>';
+   if(t.status==='dispatched'&&(session.branch==='All'||session.branch===t.destination_branch))action='<button class="small" onclick="receivePhoneTransfer('+Number(t.id)+')">Confirm receipt</button>';
+   return '<tr><td>'+esc(t.transfer_reference)+'</td><td>'+esc(t.inventory_code)+'</td><td>'+esc(t.imei1)+'</td><td>'+esc(t.source_branch)+' → '+esc(t.destination_branch)+'</td><td>'+esc(t.status)+'</td><td>'+action+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">No handset transfers yet.</div>';
   $('phoneDevicesTable').innerHTML=devices.length?'<table><thead><tr><th>Inventory ID</th><th>Branch</th><th>Model</th><th>RAM / storage</th><th>Colour</th><th>IMEI 1</th><th>IMEI 2</th><th>Serial</th><th>Cost</th><th>Selling price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.ram_snapshot||'—')+' / '+esc(d.storage_snapshot||'—')+'</td><td>'+esc(d.colour_snapshot||'—')+'</td><td>'+esc(d.imei1)+'</td><td>'+esc(d.imei2||'—')+'</td><td>'+esc(d.serial_number||'—')+'</td><td>'+money(d.purchase_price)+'</td><td>'+money(d.selling_price)+'</td><td><span class="tag '+(d.stock_status==='in_stock'?'paid':d.stock_status==='sold'?'unpaid':'partial')+'">'+esc(d.stock_status)+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">No individual handsets registered yet.</div>';
   $('phoneSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Device</th><th>Branch</th><th>IMEI</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.brand)+' '+esc(s.model)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.imei1)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset sales yet.</div>';
  }catch(e){
