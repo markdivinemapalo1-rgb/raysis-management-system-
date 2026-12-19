@@ -4,12 +4,13 @@ Do not run these tests against live business data. Use a staging Supabase projec
 
 ## Database migration
 - [ ] Confirm the V2 combined-upgrade migration is applied and public.capture_raysis_audit() exists.
-- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql, then 202612190003_raysis_v3_costing_profit_reports.sql, then 202612190004_raysis_v3_handset_transfers.sql, then 202612190005_raysis_v3_handset_after_sales.sql.
+- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql, then 202612190003_raysis_v3_costing_profit_reports.sql, then 202612190004_raysis_v3_handset_transfers.sql, then 202612190005_raysis_v3_handset_after_sales.sql, then 202612190006_raysis_v3_retail_payment_ledger.sql.
 - [ ] Confirm the V3 retail, handset, supplier, purchase, purchase-line, transfer and handset after-sales tables exist.
 - [ ] Confirm RLS is enabled on all V3 tables.
 - [ ] Confirm retail, handset, purchase and transfer RPCs are executable by authenticated users but not anon.
 - [ ] Confirm the v3_retail_profit_by_branch view is security-invoker and readable by authenticated users only.
-- [ ] Confirm handset transfer and after-sales RPCs are authenticated-only.
+- [ ] Confirm handset transfer, after-sales and V3 payment RPCs are authenticated-only.
+- [ ] Confirm initial payment triggers exist on retail_sales and phone_sales.
 - [ ] Confirm no service-role key is present in browser files.
 
 ## Access isolation
@@ -48,6 +49,18 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Attempt dispatch with insufficient stock; expect rejection and unchanged balances.
 - [ ] Verify source users cannot receive for destination and destination users cannot dispatch for source.
 - [ ] Verify transfer history is visible to both involved branches and CEO.
+
+## V3 retail and handset payment ledger
+- [ ] Create a retail sale with an initial deposit and confirm one initial payment ledger row is created.
+- [ ] Create a handset sale with an initial deposit and confirm one initial payment ledger row is created.
+- [ ] Record an additional payment against a retail sale and confirm amount_paid and outstanding balance update together.
+- [ ] Record an additional payment against a handset sale and confirm amount_paid and outstanding balance update together.
+- [ ] Retry the same payment with the same operation ID and identical details; confirm no duplicate ledger row or balance increase.
+- [ ] Reuse an operation ID with different sale/amount/method; expect rejection.
+- [ ] Attempt a payment greater than the outstanding balance; expect rejection and unchanged sale balance.
+- [ ] Confirm Mansa and Chinsali users cannot post payments to the other branch; CEO can see both.
+- [ ] Confirm Airtel Money additional payments require a transaction reference.
+- [ ] Reconcile ledger entries with initial deposits and subsequent payments; note this V3 ledger is not yet posted into V2 cashbook/finance reports.
 
 ## Costing and gross-profit reporting
 - [ ] Confirm each new retail sale snapshots the current weighted-average unit cost and total cost.
@@ -102,4 +115,4 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] CEO signs off on the staging evidence before production deployment.
 
 ## Known V3 gaps
-Handset supplier intake automation, V2 payment-ledger/cashbook integration and offline retry for V3 retail/handset writes are not yet implemented. Refund case amounts are recorded only for reference, not posted as financial transactions. Gross-profit reporting is implemented from recorded purchase costs; historical stock/sales without cost records still need opening-cost reconciliation. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
+Handset supplier intake automation, V3 payment ledger posting into V2 cashbook/finance reports and offline retry for V3 retail/handset writes are not yet implemented. Refund case amounts are recorded only for reference, not posted as financial transactions. Gross-profit reporting is implemented from recorded purchase costs; historical stock/sales without cost records still need opening-cost reconciliation. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
