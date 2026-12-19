@@ -1148,7 +1148,7 @@ let v3SaleSubmitting=false;
 let v3SaleQueuePromise=Promise.resolve();
 function v3CacheKey(prefix){return prefix+(session?.userId||'guest')+'_'+(session?.branch||'none');}
 function readV3Cache(prefix){try{return JSON.parse(localStorage.getItem(v3CacheKey(prefix))||'null')}catch(e){return null;}}
-function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),JSON.stringify({...value,cachedAt:new Date().toISOString()}));return true}catch(e){return false;}}
+function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),JSON.stringify({...value,cachedAt:value.cachedAt||new Date().toISOString()}));return true}catch(e){return false;}}
 function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(e){return [];}}
 function writeV3SaleQueue(rows){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();}
 function v3UserQueue(){return readV3SaleQueue().filter(op=>op.userId===session?.userId&&(session.branch==='All'||op.branch===session.branch));}
@@ -1183,7 +1183,11 @@ async function flushV3SaleQueue(){
    }catch(e){}
    if(op.type==='retail'){
     const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(op.args.p_product_id));
-    if(product){product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(op.args.p_quantity));writeV3Cache(V3_RETAIL_CACHE_PREFIX,{products:cache.products});}
+    if(product){
+     const fresh=await supabaseClient.from('retail_products').select('*').eq('id',op.args.p_product_id).single();
+     if(!fresh.error)Object.assign(product,fresh.data);else product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(op.args.p_quantity));
+     writeV3Cache(V3_RETAIL_CACHE_PREFIX,cache);
+    }
    }else if(op.type==='handset'){
     const cache=readV3Cache(V3_PHONE_CACHE_PREFIX);if(cache?.devices){cache.devices=cache.devices.filter(d=>Number(d.id)!==Number(op.args.p_device_id));writeV3Cache(V3_PHONE_CACHE_PREFIX,cache);}
    }
