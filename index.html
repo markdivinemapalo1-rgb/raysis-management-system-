@@ -1108,7 +1108,7 @@ function renderRetailOffline(){
  $('retailReceiveProduct').innerHTML=opts||'<option value="">Offline receiving unavailable</option>';
  $('retailCount').textContent=available.length+' cached product(s)';
  $('retailProductsTable').innerHTML='<div class="note">Offline catalogue snapshot: '+esc(new Date(cached.cachedAt).toLocaleString())+'. Quantities are local estimates until cloud sync.</div><table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Price</th><th>Cached stock</th><th>Reserved here</th><th>Estimated available</th></tr></thead><tbody>'+available.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+money(p.selling_price)+'</td><td>'+Number(p.quantity_on_hand)+'</td><td>'+v3ReservedRetail(p.id)+'</td><td>'+Math.max(0,Number(p.quantity_on_hand)-v3ReservedRetail(p.id))+'</td></tr>').join('')+'</tbody></table>';
- $('retailSalesTable').innerHTML='<div class="note">Offline sales remain in the sync queue below until confirmed by the server.</div>';return true;
+ $('retailSalesTable').innerHTML='<div class="note">Offline sales remain in the sync queue below until confirmed by the server.</div>';renderPhonesOffline();return true;
 }
 async function renderRetail(){
  renderV3SaleQueue();
@@ -1174,6 +1174,12 @@ async function flushV3SaleQueue(){
     op.status=v3PermanentSaleError(response.error)?'needs_attention':'pending';op.lastError=response.error.message||'Cloud response was not confirmed';
     if(op.status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');}
     writeV3SaleQueue(rows);if(op.status==='pending')break;continue;
+   }
+   if(op.type==='retail'){
+    const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(op.args.p_product_id));
+    if(product){product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(op.args.p_quantity));writeV3Cache(V3_RETAIL_CACHE_PREFIX,{products:cache.products});}
+   }else if(op.type==='handset'){
+    const cache=readV3Cache(V3_PHONE_CACHE_PREFIX);if(cache?.devices){cache.devices=cache.devices.filter(d=>Number(d.id)!==Number(op.args.p_device_id));writeV3Cache(V3_PHONE_CACHE_PREFIX,cache);}
    }
    op.status='confirmed';op.lastError='Cloud sale ID '+response.data+' • stock updated';op.confirmedAt=new Date().toISOString();writeV3SaleQueue(rows);
   }
