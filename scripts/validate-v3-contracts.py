@@ -96,6 +96,24 @@ for filename, table in [
     if len(re.findall(guard, sql, re.I)) < 3:
         fail(f"Idempotent retry paths for {table} do not all enforce branch scope")
 
+# Client-side retry queues must retain account and branch boundaries.
+app_path = ROOT / "index.html"
+if not app_path.is_file():
+    fail("Missing index.html")
+app = app_path.read_text(encoding="utf-8")
+branch_guard = "op.userId!==session.userId||(session.branch!=='All'&&op.branch!==session.branch)"
+if app.count(branch_guard) < 2:
+    fail("V3 sale and payment queue sync must both enforce account and branch scope")
+retry_guard = "op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch)"
+if app.count(retry_guard) < 2:
+    fail("Manual sale and payment retries must enforce account and branch scope")
+if "let v3PaymentSubmitting=false;" not in app:
+    fail("V3 payment submit duplicate-prevention guard is missing")
+if "if(v3PaymentSubmitting){alert(" not in app:
+    fail("V3 payment submit must reject a second in-flight submission")
+if "clientOperationId:crypto.randomUUID()" not in app:
+    fail("V3 payment queue must persist a stable client operation ID before sync")
+
 print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
 print("PASS: verification RPC signatures match migration definitions")
 print("PASS: verification index names match migration definitions")
