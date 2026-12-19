@@ -77,6 +77,11 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Reload the browser while a payment attempt is awaiting confirmation; sign in as the same user and verify the persisted queue retries with its original operation ID.
 - [ ] Confirm an overpayment or branch-permission rejection is marked for attention and does not retry indefinitely.
 - [ ] Verify payment queue entries are only visible to their originating user and permitted branch.
+- [ ] With a sale sync request held in flight in browser tab A, enqueue a second sale in tab B; confirm both operation IDs remain in local storage after tab A completes.
+- [ ] Repeat the in-flight enqueue test for the payment queue; confirm a newly added payment operation is not lost when an earlier payment sync completes.
+- [ ] Remove one needs-attention queue item while another tab adds a new item; confirm removal affects only the selected operation and preserves the new item.
+- [ ] Switch accounts or branches while a queue request is in flight; confirm the response updates only its matching operation ID and does not overwrite other queued operations.
+
 
 ## Offline-first V3 retail and handset sales
 - [ ] Sign in online as Mansa and open Retail & Electronics; confirm the retail catalogue and in-stock handset register are cached for that user and branch.
