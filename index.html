@@ -1322,7 +1322,7 @@ async function sellPhoneDevice(){
   await renderPhones();alert('Handset sale completed. Sale record ID: '+data+'. The handset is now marked sold and cannot be sold again.');
  }catch(e){alert('Handset sale failed: '+(e.message||e));}
 }
-let retailPhoneCatalogue=[];
+let retailPhoneCatalogue=[];let retailPhoneDevicesCache=[];
 // Initialize local records and restore an existing authenticated session.
 loadLocal();
 restoreSession();
