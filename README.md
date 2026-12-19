@@ -9,9 +9,13 @@ Raysis Printing House operations system for Mansa and Chinsali.
 - Supabase row-level security limits branch users to their assigned branch; CEO accounts can view both branches.
 - Retail products and retail sales remain separate from print-material stock and printing-job sales.
 
+## Current implementation boundary
+
+The current V3 branch contains the first online, quantity-based retail inventory slice for accessories and other non-serialized goods. It is not the complete phone/electronics workflow described in the design specification. Serialized handset IMEI/serial registration, supplier purchasing, branch transfers, warranty/repairs/returns, profit reporting and offline retail retry remain future implementation phases. Do not treat this first slice as production-ready until database and branch-security tests pass.
+
 ## Deployment requirements
-1. Preserve the existing V2 Supabase schema and data.
-2. In the Supabase SQL Editor, apply `supabase/migrations/202612190001_raysis_v3_retail_electronics.sql`.
+1. Preserve the existing V2 Supabase schema and data. Confirm the V2 combined-upgrade migration has created `profiles`, `audit_logs`, and `capture_raysis_audit()` before applying V3.
+2. In the Supabase SQL Editor, apply `supabase/migrations/202612190001_raysis_v3_retail_electronics.sql` after its V2 dependencies.
 3. Confirm the three retail tables exist and RLS is enabled.
 4. Deploy the updated `index.html`, `manifest.webmanifest`, and `sw.js` from branch `raysis-v3-retail-electronics`.
 5. Sign in as CEO and verify both branches; then sign in with one test user per branch and verify cross-branch access is denied.
