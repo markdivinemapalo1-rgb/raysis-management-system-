@@ -69,4 +69,4 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] CEO signs off on the staging evidence before production deployment.
 
 ## Known V3 gaps
-Handset supplier intake automation, handset transfers, returns, warranty/repair workflows, payment-ledger/cashbook integration, gross-profit reporting and offline retry for V3 retail/handset writes are not yet implemented. The browser UI for supplier purchasing and transfers is also pending; the new database workflows are callable RPCs only. Do not use the first V3 slices as a complete retail accounting system.
+Handset supplier intake automation, handset transfers, returns, warranty/repair workflows, payment-ledger/cashbook integration, gross-profit reporting and offline retry for V3 retail/handset writes are not yet implemented. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
