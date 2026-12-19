@@ -773,7 +773,11 @@ function renderSales(){$('salesTable').innerHTML=salesRows(visibleSales().slice(
 
 function downloadPerformanceCSV(){
  if(!session)return;
- const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+ const quote=value=>{
+  let text=String(value??'');
+  if(/^[\\s\\u0000-\\u001f]*[=+@-]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+ };
  const lines=[];
  lines.push([quote('Raysis Branch Performance Report')].join(','));
  lines.push([quote('Period'),quote($('reportPeriod').selectedOptions[0]?.textContent||''),quote($('reportRange').textContent||'')].join(','));
@@ -798,7 +802,8 @@ function reportBounds(period,refDate){
   else if(period==='weekly'){const day=(d.getDay()+6)%7;start.setDate(d.getDate()-day);start.setHours(0,0,0,0);end=new Date(start);end.setDate(start.getDate()+6);end.setHours(23,59,59,999)}
   else if(period==='monthly'){start=new Date(d.getFullYear(),d.getMonth(),1);end=new Date(d.getFullYear(),d.getMonth()+1,0,23,59,59,999)}
   else {start=new Date(d.getFullYear(),0,1);end=new Date(d.getFullYear(),11,31,23,59,59,999)}
-  const fmt=x=>x.toISOString().slice(0,10);return {from:fmt(start),to:fmt(end)};
+  const fmt=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
+  return {from:fmt(start),to:fmt(end),fromISO:start.toISOString(),toISO:end.toISOString()};
 }
 async function renderPerformance(){
  if(!session)return;
@@ -807,15 +812,14 @@ async function renderPerformance(){
  let retail=[],handsets=[],v3Payments=[],v3Available=true,v3Error='';
  if(cloudReady&&supabaseClient){
   const [rr,hr,pr]=await Promise.all([
-   supabaseClient.from('retail_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999'),
+   supabaseClient.from('retail_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.fromISO).lte('created_at',b.toISO),
    supabaseClient.from('phone_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999'),
    supabaseClient.from('v3_retail_payments').select('id,branch_name,sale_type,sale_id,amount,payment_method,created_at,reference_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999')
   ]);
   const err=[rr.error,hr.error,pr.error].find(Boolean);
   if(err){v3Available=false;v3Error=err.message||String(err);}else{retail=rr.data||[];handsets=hr.data||[];v3Payments=pr.data||[];}
  }else{v3Available=false;v3Error='Connect to Supabase to load V3 retail, handset and payment ledger totals.';}
- const dateOf=x=>String(x.created_at||'').slice(0,10);
- const inRange=x=>dateOf(x)>=b.from&&dateOf(x)<=b.to;
+ const inRange=x=>{const stamp=Date.parse(x.created_at||'');return Number.isFinite(stamp)&&stamp>=Date.parse(b.fromISO)&&stamp<=Date.parse(b.toISO);};
  retail=retail.filter(inRange);handsets=handsets.filter(inRange);
  const totalPrint=printSales.reduce((n,s)=>n+(Number(s.total)||0),0);
  const paidPrint=printSales.reduce((n,s)=>n+(Number(s.paid)||0),0);
