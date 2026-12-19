@@ -288,6 +288,16 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <p class="muted">The database validates branch access and available stock, records the sale and deducts stock in one transaction.</p></div>
 <div class="panel"><div class="panel-head"><h2>Product catalogue & stock</h2><span id="retailCount" class="muted"></span></div><div id="retailProductsTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Recent retail sales</h2><div id="retailSalesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Retail & handset payment ledger</h2><div class="formgrid">
+<div class="field"><label>Sale type</label><select id="v3PaymentSaleType" onchange="refreshV3PaymentSales()"><option value="retail">Retail accessory</option><option value="handset">Handset</option></select></div>
+<div class="field span2"><label>Sale / receipt</label><select id="v3PaymentSale"></select></div>
+<div class="field"><label>Additional amount (K)</label><input id="v3PaymentAmount" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label>Payment method</label><select id="v3PaymentMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field"><label>Reference</label><input id="v3PaymentReference"></div>
+<div class="field span2"><label>Notes</label><input id="v3PaymentNotes"></div>
+</div><div class="actions"><button onclick="recordV3Payment()">Record additional payment</button></div>
+<div id="v3PaymentLedgerTable" class="tablewrap"></div>
+<p class="muted">Initial deposits and later payments are recorded in one V3 ledger. Additional payments are branch-checked, balance-checked and retry-safe. This is separate from the V2 printing-job payment ledger until the accounting integration is completed.</p></div>
 <div class="panel"><h2>Retail & handset gross-profit summary</h2><div id="retailProfitTable" class="tablewrap"></div><p class="muted">Cost of goods uses recorded supplier purchase costs and handset acquisition costs. Historical stock or sales without cost records may show zero cost and should not be treated as final audited profit.</p></div>
 <div class="panel"><h2>Phone model catalogue</h2><p class="muted">Create reusable phone models and variants. Each physical handset is registered separately below.</p>
 <div class="formgrid">
@@ -1085,10 +1095,50 @@ async function renderRetail(){
   await renderPurchasingTransfers();
   await renderRetailProfit();
   await renderPhones();
+  await renderV3Payments();
  }catch(e){
   $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql in Supabase SQL Editor, then refresh. '+esc(e.message||e)+'</div>';
   $('retailSalesTable').innerHTML='';
  }
+}
+let v3RetailSalesCache=[],v3HandsetSalesCache=[];
+function refreshV3PaymentSales(){
+ const type=$('v3PaymentSaleType').value;
+ const rows=type==='retail'?v3RetailSalesCache:v3HandsetSalesCache;
+ $('v3PaymentSale').innerHTML=rows.map(s=>{
+  const total=Number(s.total_amount)||0,paid=Number(s.amount_paid)||0;
+  const label=type==='retail'?s.product_name:(s.brand+' '+s.model);
+  return '<option value="'+Number(s.id)+'">'+esc(s.receipt_number)+' • '+esc(label)+' • Outstanding '+money(Math.max(0,total-paid))+'</option>';
+ }).join('')||'<option value="">No '+(type==='retail'?'retail':'handset')+' sales available</option>';
+}
+async function renderV3Payments(){
+ const box=$('v3PaymentLedgerTable');
+ try{
+  const [retail,handsets,payments]=await Promise.all([
+   supabaseClient.from('retail_sales').select('*').order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('v3_retail_payments').select('*').order('created_at',{ascending:false}).limit(100)
+  ]);
+  if(retail.error)throw retail.error;if(handsets.error)throw handsets.error;if(payments.error)throw payments.error;
+  v3RetailSalesCache=retail.data||[];v3HandsetSalesCache=handsets.data||[];
+  refreshV3PaymentSales();
+  const rows=payments.data||[];
+  box.innerHTML=rows.length?'<table><thead><tr><th>Date</th><th>Branch</th><th>Type</th><th>Sale ID</th><th>Amount</th><th>Method</th><th>Reference</th><th>Received by</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+esc(new Date(p.created_at).toLocaleString())+'</td><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sale_type)+'</td><td>'+Number(p.sale_id)+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method)+'</td><td>'+esc(p.reference_number||'—')+'</td><td>'+esc(p.received_by||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No V3 payments recorded yet.</div>';
+ }catch(e){
+  box.innerHTML='<div class="note">V3 payment ledger requires migration 202612190006_raysis_v3_retail_payment_ledger.sql. '+esc(e.message||e)+'</div>';
+ }
+}
+async function recordV3Payment(){
+ if(!session||!cloudReady)return;
+ const type=$('v3PaymentSaleType').value,sale=Number($('v3PaymentSale').value),amount=Number($('v3PaymentAmount').value),method=$('v3PaymentMethod').value,reference=$('v3PaymentReference').value.trim(),notes=$('v3PaymentNotes').value.trim();
+ if(!sale||!Number.isFinite(amount)||amount<=0){alert('Select a sale and enter an amount greater than zero.');return;}
+ if(method==='Airtel Money'&&!reference){alert('Enter the Airtel Money transaction reference.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:type,p_sale_id:sale,p_amount:amount,p_payment_method:method,p_client_operation_id:crypto.randomUUID(),p_reference_number:reference||null,p_notes:notes||null});
+  if(error)throw error;
+  $('v3PaymentAmount').value='';$('v3PaymentReference').value='';$('v3PaymentNotes').value='';
+  await renderRetail();await renderV3Payments();alert('Payment recorded. Ledger entry ID: '+data);
+ }catch(e){alert('Payment was not recorded: '+(e.message||e));}
 }
 async function renderRetailProfit(){
  const box=$('retailProfitTable');
