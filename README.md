@@ -19,7 +19,7 @@ The development branch contains online quantity-based retail inventory for acces
 
 The purchasing/transfers database migration is supabase/migrations/202612190002_raysis_v3_purchasing_transfers.sql. Costing and gross-profit reporting are added by supabase/migrations/202612190003_raysis_v3_costing_profit_reports.sql. It depends on the first V3 migration and existing V2 profiles/audit infrastructure. Supplier purchase receipts and transfer movements are transactionally recorded. Transfer destination SKUs must already exist and be active in the receiving branch.
 
-Not yet complete: handset supplier purchase intake automation, V2 payment-ledger/cashbook integration, historical opening-cost reconciliation, and offline retry for V3 retail/handset writes. Return case refund amounts are recorded for reference only; actual refund posting is not yet integrated with the payment ledger. Do not treat this branch as production-ready until all migrations and branch-security tests pass.
+Not yet complete: handset supplier purchase intake automation, reconciliation of the V3 payment ledger into the V2 cashbook/finance reports, historical opening-cost reconciliation, and offline retry for V3 retail/handset writes. Return case refund amounts are recorded for reference only; actual refund posting is not yet integrated with the payment ledger. Do not treat this branch as production-ready until all migrations and branch-security tests pass.
 
 ## Deployment requirements
 1. Preserve the existing V2 Supabase schema and data. Confirm the V2 combined-upgrade migration has created profiles, audit_logs, and capture_raysis_audit() before applying V3.
@@ -28,10 +28,11 @@ Not yet complete: handset supplier purchase intake automation, V2 payment-ledger
 4. Apply supabase/migrations/202612190003_raysis_v3_costing_profit_reports.sql.
 5. Apply supabase/migrations/202612190004_raysis_v3_handset_transfers.sql.
 6. Apply supabase/migrations/202612190005_raysis_v3_handset_after_sales.sql.
-7. Run docs/V3-POST-MIGRATION-VERIFICATION.sql and confirm supplier, purchase, purchase-line and transfer tables exist with RLS enabled; confirm RPC grants and the security-invoker profit view.
-8. Deploy the updated index.html, manifest.webmanifest, and sw.js from branch raysis-v3-retail-electronics.
-9. Sign in as CEO and verify both branches; then sign in with one test user per branch and verify cross-branch access is denied.
-10. Test purchasing, transfer dispatch/receipt, retail sales, insufficient-stock rejection, and audit/backup procedures before operational use.
+7. Apply supabase/migrations/202612190006_raysis_v3_retail_payment_ledger.sql.
+8. Run docs/V3-POST-MIGRATION-VERIFICATION.sql and confirm supplier, purchase, purchase-line and transfer tables exist with RLS enabled; confirm RPC grants and the security-invoker profit view.
+9. Deploy the updated index.html, manifest.webmanifest, and sw.js from branch raysis-v3-retail-electronics.
+10. Sign in as CEO and verify both branches; then sign in with one test user per branch and verify cross-branch access is denied.
+11. Test purchasing, transfer dispatch/receipt, retail sales, insufficient-stock rejection, and audit/backup procedures before operational use.
 
 ## Important
 Do not use V3 for live retail transactions until the migrations and branch-access tests have passed. These additive migrations do not intentionally modify or delete V2 sales, quotations, payments or print-material stock records.
