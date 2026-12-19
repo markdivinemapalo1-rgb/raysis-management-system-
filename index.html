@@ -1091,6 +1091,7 @@ async function renderPhones(){
   ]);
   if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;
   const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[];
+  retailPhoneCatalogue=catalogues;
   $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
   if(session.branch!=='All')$('phoneBranch').value=session.branch;
   $('phoneBranch').disabled=session.branch!=='All';
