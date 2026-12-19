@@ -1,5 +1,5 @@
 -- Read-only verification queries for Raysis V3 migrations.
--- Run after migrations 001, 002 and 003 in the staging Supabase SQL Editor.
+-- Run after V3 migrations 001 through 005 in the staging Supabase SQL Editor.
 
 -- 1) Required tables and row-level security.
 select c.relname as table_name,
@@ -12,7 +12,6 @@ where n.nspname='public'
     'retail_products','retail_stock_movements','retail_sales',
     'phone_catalogue','phone_devices','phone_sales',
     'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers',
-    'phone_transfers','phone_service_cases',
     'phone_transfers','phone_service_cases'
   )
 order by c.relname;
@@ -62,7 +61,8 @@ where schemaname='public'
   and tablename in (
     'retail_products','retail_stock_movements','retail_sales',
     'phone_catalogue','phone_devices','phone_sales',
-    'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers'
+    'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers',
+    'phone_transfers','phone_service_cases'
   )
 order by tablename,policyname;
 
