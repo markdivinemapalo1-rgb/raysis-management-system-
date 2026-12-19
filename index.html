@@ -1101,7 +1101,7 @@ async function loadStaffUsers(){
 function clearRetailProduct(){['retailSku','retailName','retailCategory','retailPrice'].forEach(id=>$(id).value='');$('retailReorder').value='2';}
 function renderRetailOffline(){
  const cached=readV3Cache(V3_RETAIL_CACHE_PREFIX);
- if(!cached?.products){$('retailProductsTable').innerHTML='<div class="note">No saved retail catalogue for this account and branch. Connect once and open Retail & Electronics to cache it.</div>';return false;}
+ if(!cached?.products){$('retailProductsTable').innerHTML='<div class="note">No saved retail catalogue for this account and branch. Connect once and open Retail & Electronics to cache it.</div>';renderPhonesOffline();return false;}
  retailProducts=cached.products;const available=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
  const opts=available.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' — '+esc(p.product_name)+' ('+Math.max(0,Number(p.quantity_on_hand)-v3ReservedRetail(p.id))+' available here)</option>').join('');
  $('retailSaleProduct').innerHTML=opts||'<option value="">No cached stock available</option>';
