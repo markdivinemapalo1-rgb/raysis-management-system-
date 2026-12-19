@@ -1105,8 +1105,6 @@ async function renderPurchasingTransfers(){
   if(sup.error)throw sup.error;if(trs.error)throw trs.error;if(purchases.error)throw purchases.error;
   const suppliers=sup.data||[],transfers=trs.data||[],purchaseRows=purchases.data||[];
   $('retailPurchaseSupplier').innerHTML=suppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Add a supplier first</option>';
-  refreshPurchaseProducts();
-  refreshTransferDestination();
   const transferProducts=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
   $('retailTransferProduct').innerHTML=transferProducts.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.branch_name)+' • '+esc(p.sku)+' • '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+')</option>').join('')||'<option value="">No source products</option>';
   if(session.branch!=='All'){$('retailPurchaseBranch').value=session.branch;$('retailPurchaseBranch').disabled=true;}
@@ -1115,6 +1113,8 @@ async function renderPurchasingTransfers(){
    $('retailTransferDestination').value=session.branch==='Mansa'?'Chinsali':'Mansa';
    $('retailTransferDestination').disabled=true;
   }else $('retailTransferDestination').disabled=false;
+  refreshPurchaseProducts();
+  refreshTransferDestination();
   supplierBox.innerHTML=suppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th></tr></thead><tbody>'+suppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No suppliers saved yet.</div>';
   const supplierNames=Object.fromEntries(suppliers.map(s=>[Number(s.id),s.supplier_name]));
   $('retailPurchaseHistory').innerHTML=purchaseRows.length?'<table><thead><tr><th>Date</th><th>Reference</th><th>Branch</th><th>Supplier</th><th>Invoice</th><th>Total</th></tr></thead><tbody>'+purchaseRows.map(p=>'<tr><td>'+esc(new Date(p.created_at).toLocaleString())+'</td><td>'+esc(p.purchase_reference)+'</td><td>'+esc(p.branch_name)+'</td><td>'+esc(supplierNames[Number(p.supplier_id)]||('Supplier #'+p.supplier_id))+'</td><td>'+esc(p.supplier_invoice||'—')+'</td><td>'+money(p.subtotal)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No supplier purchases recorded yet.</div>';
