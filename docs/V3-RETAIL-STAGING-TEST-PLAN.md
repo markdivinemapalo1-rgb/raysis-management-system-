@@ -141,6 +141,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 ## Returns, warranty and repairs
 - [ ] Open a return case against the original handset sale; confirm device status becomes returned.
 - [ ] Open a warranty case with a valid, unexpired warranty period and matching sale; confirm device status becomes under_repair.
+- [ ] Attempt a warranty claim with a missing or future start date, or an expired end date; expect rejection.
 - [ ] Confirm expired or missing warranty end date is rejected for warranty claims.
 - [ ] Open a repair case for an eligible handset and verify branch ownership is enforced.
 - [ ] Confirm a second active case for the same handset is rejected.
