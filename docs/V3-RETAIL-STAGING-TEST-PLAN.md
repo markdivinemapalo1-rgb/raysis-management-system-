@@ -82,6 +82,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Remove one needs-attention queue item while another tab adds a new item; confirm removal affects only the selected operation and preserves the new item.
 - [ ] Switch accounts or branches while a queue request is in flight; confirm the response updates only its matching operation ID and does not overwrite other queued operations.
 - [ ] Switch accounts or branches while a sale RPC is in flight; confirm the old session's response does not update queue status or refresh the newly signed-in user's cache.
+- [ ] Hold the secondary retail_products stock-refresh request after a sale RPC succeeds, switch accounts or branches, then release it; confirm the old session does not write its stock snapshot or mark its queue row confirmed in the new session.
 - [ ] Repeat the account/branch-switch test while an additional payment RPC is in flight; confirm the payment remains safely retryable under its original account with the same operation UUID.
 
 
