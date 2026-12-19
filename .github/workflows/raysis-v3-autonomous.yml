@@ -27,6 +27,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check required OpenAI secret is configured
+        env:
+          HAS_OPENAI_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_OPENAI_KEY" != "true" ]; then
+            echo "::error::Add the OPENAI_API_KEY repository Actions secret before running the autonomous agent."
+            exit 1
+          fi
+
       - name: Run Codex on the next safe V3 task
         id: codex
         uses: openai/codex-action@v1
