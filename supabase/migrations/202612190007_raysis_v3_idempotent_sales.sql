@@ -47,8 +47,11 @@ begin
   v_phone := nullif(trim(p_customer_phone),'');
   if coalesce(p_amount_paid,0)<0 then raise exception 'Invalid amount paid'; end if;
 
+  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
+  if v_role is null then raise exception 'Raysis profile not found'; end if;
   select * into v_existing from public.retail_sales where client_operation_id=p_client_operation_id;
   if found then
+    if v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
     if v_existing.product_id<>p_product_id or v_existing.quantity<>p_quantity
        or v_existing.customer_name<>trim(p_customer_name)
        or v_existing.customer_phone is distinct from v_phone
@@ -60,8 +63,6 @@ begin
     return v_existing.id;
   end if;
 
-  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
-  if v_role is null then raise exception 'Raysis profile not found'; end if;
   select * into v_product from public.retail_products where id=p_product_id and active=true for update;
   if not found then raise exception 'Active product not found'; end if;
   if v_role<>'ceo' and v_branch is distinct from v_product.branch_name then raise exception 'Branch access denied'; end if;
@@ -146,8 +147,11 @@ begin
   v_phone:=nullif(trim(p_customer_phone),'');
   if coalesce(p_amount_paid,0)<0 then raise exception 'Invalid amount paid'; end if;
 
+  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
+  if v_role is null then raise exception 'Raysis profile not found'; end if;
   select * into v_existing from public.phone_sales where client_operation_id=p_client_operation_id;
   if found then
+    if v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
     if v_existing.device_id<>p_device_id or v_existing.customer_name<>trim(p_customer_name)
        or v_existing.customer_phone is distinct from v_phone
        or v_existing.amount_paid<>coalesce(p_amount_paid,0)
@@ -158,8 +162,6 @@ begin
     return v_existing.id;
   end if;
 
-  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
-  if v_role is null then raise exception 'Raysis profile not found'; end if;
   select * into v_device from public.phone_devices where id=p_device_id for update;
   if not found then raise exception 'Phone device not found'; end if;
   if v_role<>'ceo' and v_branch is distinct from v_device.current_branch then raise exception 'Branch access denied'; end if;
