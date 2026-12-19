@@ -11,7 +11,7 @@ Raysis Printing House operations system for Mansa and Chinsali.
 
 ## Current implementation boundary
 
-The current V3 branch contains the first online, quantity-based retail inventory slice for accessories and other non-serialized goods. It is not the complete phone/electronics workflow described in the design specification. Serialized handset IMEI/serial registration, supplier purchasing, branch transfers, warranty/repairs/returns, profit reporting and offline retail retry remain future implementation phases. Do not treat this first slice as production-ready until database and branch-security tests pass.
+The current V3 branch contains online quantity-based retail inventory for accessories and a serialized handset register. Each physical phone has its own inventory record, IMEI/serial uniqueness checks and a database-controlled sale transition. It is not the complete phone/electronics workflow described in the design specification. Supplier purchasing, branch transfers, warranty/repairs/returns, payment-ledger integration, profit reporting and offline retail retry remain future implementation phases. Do not treat this first slice as production-ready until database and branch-security tests pass.
 
 ## Deployment requirements
 1. Preserve the existing V2 Supabase schema and data. Confirm the V2 combined-upgrade migration has created `profiles`, `audit_logs`, and `capture_raysis_audit()` before applying V3.
