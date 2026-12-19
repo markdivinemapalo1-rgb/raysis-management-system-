@@ -9,7 +9,7 @@ Raysis Printing House operations system for Mansa and Chinsali.
 - Two-stage branch transfers: dispatch reduces source stock; destination receipt adds stock.
 - Weighted-average purchase costing, cost snapshots at sale time, and branch gross-profit summaries.
 - Serialized handset transfers preserve each device's inventory code and IMEI, with an in-transit state and destination receipt.
-- Handset return, warranty and repair cases use controlled case resolution and audited stock-status transitions.
+- Handset return, warranty and repair cases use controlled case resolution and audited stock-status transitions.\n- Retail and handset sale RPCs support client operation UUIDs, allowing safe retries after interrupted or uncertain network responses.
 - Supabase row-level security limits branch users to their assigned branch; CEO accounts can view both branches.
 - Retail products and retail sales remain separate from print-material stock and printing-job sales.
 
@@ -19,7 +19,7 @@ The development branch contains online quantity-based retail inventory for acces
 
 The purchasing/transfers database migration is supabase/migrations/202612190002_raysis_v3_purchasing_transfers.sql. Costing and gross-profit reporting are added by supabase/migrations/202612190003_raysis_v3_costing_profit_reports.sql. It depends on the first V3 migration and existing V2 profiles/audit infrastructure. Supplier purchase receipts and transfer movements are transactionally recorded. Transfer destination SKUs must already exist and be active in the receiving branch.
 
-Not yet complete: handset supplier purchase intake automation, reconciliation of the V3 payment ledger into the V2 cashbook/finance reports, historical opening-cost reconciliation, and offline retry for V3 retail/handset writes. Return case refund amounts are recorded for reference only; actual refund posting is not yet integrated with the payment ledger. Do not treat this branch as production-ready until all migrations and branch-security tests pass.
+Not yet complete: handset supplier purchase intake automation, reconciliation of the V3 payment ledger into the V2 cashbook/finance reports, historical opening-cost reconciliation, and browser-side offline retry for V3 retail/handset writes. The database now has idempotent sale RPCs, but the V3 browser queue is not yet wired to them. Return case refund amounts are recorded for reference only; actual refund posting is not yet integrated with the payment ledger. Do not treat this branch as production-ready until all migrations and branch-security tests pass.
 
 ## Deployment requirements
 1. Preserve the existing V2 Supabase schema and data. Confirm the V2 combined-upgrade migration has created profiles, audit_logs, and capture_raysis_audit() before applying V3.
