@@ -170,11 +170,14 @@ Implemented in the current development branch:
 - Online quantity-based product catalogue scoped to Mansa and Chinsali.
 - Retail stock receipt and movement records.
 - Atomic quantity-based retail sale and stock deduction using database RPCs.
-- RLS policies and audit triggers for the new retail tables.
+- Reusable phone model catalogue and one-record-per-physical-handset register.
+- IMEI 1/2 normalization and cross-field uniqueness checks, plus unique manufacturer serial checks.
+- Database-controlled handset sale transition that locks the device row and prevents a second sale.
+- RLS policies and audit triggers for retail and handset records.
 - Reorder-level indicators in the retail catalogue.
 
 Not yet implemented or verified:
-- Serialized handset registry, IMEI/serial uniqueness and phone-specific sales.
+- Supplier purchase orders and cost/valuation workflows.
 - Supplier purchase orders and cost/valuation workflows.
 - Controlled branch transfers, returns, warranty and repairs.
 - Retail sales integration with the V2 payment ledger/cashbook and consolidated profit reports.
