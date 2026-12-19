@@ -194,9 +194,10 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
   <div class="kpi"><div class="label">Jobs / transactions</div><div class="value" id="reportJobs">0</div></div>
 </div>
 <div class="panel">
-  <div class="panel-head"><h2>Branch comparison</h2><span class="muted">CEO sees both branches; branch users see their branch only</span></div>
+  <div class="panel-head"><h2>Unified branch financial comparison</h2><span class="muted">Printing, retail and handsets</span></div>
   <div id="branchPerformanceTable" class="tablewrap"></div>
 </div>
+<div class="note">Reporting basis: printing collections use the amount currently recorded as paid on print sales in the selected sale period. V3 collections use actual ledger payment dates in the selected period, including deposits and later payments on older V3 sales. V3 outstanding is the current balance on V3 sales created in the selected period.</div>
 <div class="panel">
   <h2>Material consumption for this period</h2>
   <div id="periodMaterialUsage" class="tablewrap"></div>
@@ -772,22 +773,44 @@ function reportBounds(period,refDate){
   else {start=new Date(d.getFullYear(),0,1);end=new Date(d.getFullYear(),11,31,23,59,59,999)}
   const fmt=x=>x.toISOString().slice(0,10);return {from:fmt(start),to:fmt(end)};
 }
-function renderPerformance(){
-  if(!session)return;
-  const ref=$('reportDate').value||today(),period=$('reportPeriod').value,b=reportBounds(period,ref);
-  const sales=visibleSales().filter(s=>s.date>=b.from&&s.date<=b.to);
-  const total=sales.reduce((n,s)=>n+(Number(s.total)||0),0),paid=sales.reduce((n,s)=>n+(Number(s.paid)||0),0),balance=sales.reduce((n,s)=>n+Math.max(0,(Number(s.total)||0)-(Number(s.paid)||0)),0);
-  $('reportRange').textContent='Period: '+b.from+' to '+b.to;
-  $('reportSales').textContent=money(total);$('reportCollected').textContent=money(paid);$('reportOutstanding').textContent=money(balance);$('reportJobs').textContent=sales.length;
-  const branches=session.branch==='All'?['Mansa','Chinsali']:[session.branch];
-  $('branchPerformanceTable').innerHTML='<table><thead><tr><th>Branch</th><th>Jobs</th><th>Recorded sales</th><th>Collected</th><th>Outstanding</th></tr></thead><tbody>'+branches.map(branch=>{
-    const a=sales.filter(s=>s.branch===branch),t=a.reduce((n,s)=>n+(Number(s.total)||0),0),p=a.reduce((n,s)=>n+(Number(s.paid)||0),0),bal=a.reduce((n,s)=>n+Math.max(0,(Number(s.total)||0)-(Number(s.paid)||0)),0);
-    return '<tr><td><b>'+branch+'</b></td><td>'+a.length+'</td><td>'+money(t)+'</td><td>'+money(p)+'</td><td>'+money(bal)+'</td></tr>';
-  }).join('')+'</tbody></table>';
-  const usage=(db.stockMovements||[]).filter(m=>m.type==='use'&&m.date>=b.from&&m.date<=b.to&&(session.branch==='All'||m.branch===session.branch));
-  const byMaterial={};usage.forEach(m=>{byMaterial[m.material]=(byMaterial[m.material]||0)+Number(m.metres||0)});
-  const names=Object.keys(byMaterial);
-  $('periodMaterialUsage').innerHTML=names.length?'<table><thead><tr><th>Material</th><th>Metres used</th></tr></thead><tbody>'+names.map(n=>'<tr><td>'+esc(n)+'</td><td>'+byMaterial[n].toFixed(2)+' m</td></tr>').join('')+'</tbody></table>':'<div class="empty">No material usage recorded for this period.</div>';
+async function renderPerformance(){
+ if(!session)return;
+ const ref=$('reportDate').value||today(),period=$('reportPeriod').value,b=reportBounds(period,ref);
+ const printSales=visibleSales().filter(s=>s.date>=b.from&&s.date<=b.to);
+ let retail=[],handsets=[],v3Payments=[],v3Available=true,v3Error='';
+ if(cloudReady&&supabaseClient){
+  const [rr,hr,pr]=await Promise.all([
+   supabaseClient.from('retail_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999'),
+   supabaseClient.from('phone_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999'),
+   supabaseClient.from('v3_retail_payments').select('id,branch_name,sale_type,sale_id,amount,payment_method,created_at,reference_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999')
+  ]);
+  const err=[rr.error,hr.error,pr.error].find(Boolean);
+  if(err){v3Available=false;v3Error=err.message||String(err);}else{retail=rr.data||[];handsets=hr.data||[];v3Payments=pr.data||[];}
+ }else{v3Available=false;v3Error='Connect to Supabase to load V3 retail, handset and payment ledger totals.';}
+ const dateOf=x=>String(x.created_at||'').slice(0,10);
+ const inRange=x=>dateOf(x)>=b.from&&dateOf(x)<=b.to;
+ retail=retail.filter(inRange);handsets=handsets.filter(inRange);
+ const totalPrint=printSales.reduce((n,s)=>n+(Number(s.total)||0),0);
+ const paidPrint=printSales.reduce((n,s)=>n+(Number(s.paid)||0),0);
+ const balPrint=printSales.reduce((n,s)=>n+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0);
+ const totalRetail=retail.reduce((n,s)=>n+Number(s.total_amount||0),0);
+ const totalHandsets=handsets.reduce((n,s)=>n+Number(s.total_amount||0),0);
+ const paidV3=v3Payments.reduce((n,p)=>n+Number(p.amount||0),0);
+ const balV3=[...retail,...handsets].reduce((n,s)=>n+Math.max(0,Number(s.total_amount||0)-Number(s.amount_paid||0)),0);
+ const total=totalPrint+totalRetail+totalHandsets,paid=paidPrint+paidV3,balance=balPrint+balV3;
+ const count=printSales.length+retail.length+handsets.length;
+ $('reportRange').textContent='Period: '+b.from+' to '+b.to;
+ $('reportSales').textContent=money(total);$('reportCollected').textContent=money(paid);$('reportOutstanding').textContent=money(balance);$('reportJobs').textContent=count;
+ const branches=session.branch==='All'?['Mansa','Chinsali']:[session.branch];
+ $('branchPerformanceTable').innerHTML='<table><thead><tr><th>Branch</th><th>Print jobs</th><th>Print sales</th><th>Retail sales</th><th>Handset sales</th><th>Total sales</th><th>V3 receipts</th><th>Total collected</th><th>Outstanding</th></tr></thead><tbody>'+branches.map(branch=>{
+  const ps=printSales.filter(s=>s.branch===branch),rs=retail.filter(s=>s.branch_name===branch),hs=handsets.filter(s=>s.branch_name===branch),payments=v3Payments.filter(p=>p.branch_name===branch);
+  const pt=ps.reduce((n,s)=>n+Number(s.total||0),0),pp=ps.reduce((n,s)=>n+Number(s.paid||0),0),rt=rs.reduce((n,s)=>n+Number(s.total_amount||0),0),ht=hs.reduce((n,s)=>n+Number(s.total_amount||0),0),vp=payments.reduce((n,p)=>n+Number(p.amount||0),0),ob=ps.reduce((n,s)=>n+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0)+[...rs,...hs].reduce((n,s)=>n+Math.max(0,Number(s.total_amount||0)-Number(s.amount_paid||0)),0);
+  return '<tr><td><b>'+branch+'</b></td><td>'+ps.length+'</td><td>'+money(pt)+'</td><td>'+money(rt)+'</td><td>'+money(ht)+'</td><td><b>'+money(pt+rt+ht)+'</b></td><td>'+money(vp)+'</td><td>'+money(pp+vp)+'</td><td>'+money(ob)+'</td></tr>';
+ }).join('')+'</tbody></table>'+(v3Available?'':'<div class="note">V3 finance data unavailable: '+esc(v3Error)+' Apply the V3 migrations and check branch permissions. Printing figures above remain available.</div>');
+ const usage=(db.stockMovements||[]).filter(m=>m.type==='use'&&m.date>=b.from&&m.date<=b.to&&(session.branch==='All'||m.branch===session.branch));
+ const byMaterial={};usage.forEach(m=>{byMaterial[m.material]=(byMaterial[m.material]||0)+Number(m.metres||0)});
+ const names=Object.keys(byMaterial);
+ $('periodMaterialUsage').innerHTML=names.length?'<table><thead><tr><th>Material</th><th>Metres used</th></tr></thead><tbody>'+names.map(n=>'<tr><td>'+esc(n)+'</td><td>'+byMaterial[n].toFixed(2)+' m</td></tr>').join('')+'</tbody></table>':'<div class="empty">No material usage recorded for this period.</div>';
 }
 function stockBalance(branch,material){
   return (db.stockMovements||[]).filter(m=>m.branch===branch&&m.material.toLowerCase()===material.toLowerCase()).reduce((n,m)=>n+(m.type==='receive'?Number(m.metres): -Number(m.metres)),0);
