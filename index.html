@@ -1230,7 +1230,7 @@ async function flushV3SaleQueue(){
    op.status='sending';writeV3SaleQueue(rows);
    let response;
    try{response=await supabaseClient.rpc(op.rpc,{...op.args,p_client_operation_id:op.clientOperationId});}
-   catch(e){op.status='pending';op.lastError=e.message||String(e);cloudReachable=false;setCloudStatus('Cloud: sale sync pending');writeV3SaleQueue(rows);break;}
+   catch(e){if(!sameSyncSession())break;op.status='pending';op.lastError=e.message||String(e);cloudReachable=false;setCloudStatus('Cloud: sale sync pending');writeV3SaleQueue(rows);break;}
    if(!sameSyncSession())break;
    if(response.error){
     op.status=v3PermanentSaleError(response.error)?'needs_attention':'pending';op.lastError=response.error.message||'Cloud response was not confirmed';
@@ -1323,7 +1323,7 @@ async function flushV3PaymentQueue(){
    op.status='sending';writeV3PaymentQueue(q);
    let result;
    try{result=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:op.saleType,p_sale_id:op.saleId,p_amount:op.amount,p_payment_method:op.method,p_client_operation_id:op.clientOperationId,p_reference_number:op.reference||null,p_notes:op.notes||null});}
-   catch(e){op.status='pending';op.lastError=e.message||String(e);writeV3PaymentQueue(q);break;}
+   catch(e){if(!sameSyncSession())break;op.status='pending';op.lastError=e.message||String(e);writeV3PaymentQueue(q);break;}
    if(!sameSyncSession())break;
    if(result.error){
     op.status=v3PermanentSaleError(result.error)?'needs_attention':'pending';op.lastError=result.error.message||'Payment confirmation not received';writeV3PaymentQueue(q);
