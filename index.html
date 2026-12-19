@@ -1104,7 +1104,7 @@ async function renderRetail(){
 let v3RetailSalesCache=[],v3HandsetSalesCache=[];
 function refreshV3PaymentSales(){
  const type=$('v3PaymentSaleType').value;
- const rows=type==='retail'?v3RetailSalesCache:v3HandsetSalesCache;
+ const rows=(type==='retail'?v3RetailSalesCache:v3HandsetSalesCache).filter(s=>Number(s.total_amount)>Number(s.amount_paid));
  $('v3PaymentSale').innerHTML=rows.map(s=>{
   const total=Number(s.total_amount)||0,paid=Number(s.amount_paid)||0;
   const label=type==='retail'?s.product_name:(s.brand+' '+s.model);
