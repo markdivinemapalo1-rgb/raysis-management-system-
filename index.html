@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0756a6">
-<title>Raysis Management System V2</title>
+<title>Raysis Management System V3</title>
 <style>
 :root{--blue:#0756a6;--sky:#28a9e0;--yellow:#f5c400;--ink:#172334;--muted:#64748b;--line:#dce4ed;--bg:#f3f6fa;--white:#fff;--red:#b42318;--green:#16834a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
@@ -94,7 +94,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 </div>
 
 <div id="loginScreen" class="login">
-  <div class="brand" style="color:#0756a6">RAYSIS <span style="color:#f0bd00">MANAGEMENT</span><small style="color:#64748b">VERSION 2 • CLOUD CONNECTED</small></div>
+  <div class="brand" style="color:#0756a6">RAYSIS <span style="color:#f0bd00">MANAGEMENT</span><small style="color:#64748b">VERSION 3 • CLOUD CONNECTED</small></div>
   <h1 style="margin-top:24px">Secure sign in</h1><p class="sub">Sign in with your assigned Raysis account.</p>
   <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="username" placeholder="name@example.com"></div>
   <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your account password"></div>
@@ -102,7 +102,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
   <p id="loginMessage" class="muted" style="font-size:12px;margin-top:15px">Cloud connection: awaiting configuration. Enter the publishable key from Supabase API Keys. It is safe for browser use with RLS enabled. Never enter a secret or service_role key.</p>
 </div>
 <div id="app" class="hidden">
-<header><div class="brand">RAYSIS MANAGEMENT SYSTEM <small>VERSION 2 • QUALITY PRINTING, QUALITY BRANDS</small></div><div class="right"><span id="userLabel"></span><span id="cloudStatus" class="tag">Cloud: connecting</span><button onclick="logout()">Log out</button></div></header>
+<header><div class="brand">RAYSIS MANAGEMENT SYSTEM <small>VERSION 3 • QUALITY PRINTING, QUALITY BRANDS</small></div><div class="right"><span id="userLabel"></span><span id="cloudStatus" class="tag">Cloud: connecting</span><button onclick="logout()">Log out</button></div></header>
 <div class="shell">
 <nav id="nav">
 <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)">Dashboard</button>
@@ -110,6 +110,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <button data-page="quotations" onclick="showPage('quotations',this)">Quotations</button>
 <button data-page="performance" onclick="showPage('performance',this)">Branch performance</button>
 <button data-page="inventory" onclick="showPage('inventory',this)">Stock inventory</button>
+<button data-page="retail" onclick="showPage('retail',this)">Retail & electronics</button>
 
 <button data-page="search" onclick="showPage('search',this)">Search & tracking</button>
 <button data-page="airtel" onclick="showPage('airtel',this)">Airtel reconciliation</button>
@@ -237,6 +238,37 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="note">Stock balances are independent for Mansa and Chinsali. Inventory movements are stored in Supabase. Branch users see their own branch; the CEO can view both branches separately. Use Refresh stock to retrieve the latest permitted cloud movements.</div>
 </section>
 
+<section id="retail" class="page">
+<h1>Retail & Electronics</h1>
+<p class="sub">Branch-separated product catalogue, quantity-on-hand, stock receipts and retail sales.</p>
+<div class="panel"><h2>Add product</h2><div class="formgrid">
+<div class="field"><label>Branch</label><select id="retailBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>SKU / product code</label><input id="retailSku" placeholder="e.g. USB-C-20W"></div>
+<div class="field"><label>Product name</label><input id="retailName" placeholder="e.g. 20W USB-C charger"></div>
+<div class="field"><label>Category</label><input id="retailCategory" placeholder="Phones, accessories, electronics"></div>
+<div class="field"><label>Selling price (K)</label><input id="retailPrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Reorder alert quantity</label><input id="retailReorder" type="number" min="0" step="0.01" value="2"></div>
+</div><div class="actions"><button onclick="saveRetailProduct()">Save product</button><button class="secondary" onclick="clearRetailProduct()">Clear</button></div></div>
+<div class="panel"><h2>Receive retail stock</h2><div class="formgrid">
+<div class="field"><label>Product</label><select id="retailReceiveProduct"></select></div>
+<div class="field"><label>Quantity received</label><input id="retailReceiveQty" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label>Supplier reference</label><input id="retailReceiveReason" placeholder="Invoice / delivery note"></div>
+</div><div class="actions"><button onclick="receiveRetailStock()">Record stock receipt</button></div></div>
+<div class="panel"><h2>Record retail sale</h2><div class="formgrid">
+<div class="field"><label>Product</label><select id="retailSaleProduct"></select></div>
+<div class="field"><label>Quantity sold</label><input id="retailSaleQty" type="number" min="0.01" step="0.01" value="1"></div>
+<div class="field"><label>Customer name</label><input id="retailCustomer"></div>
+<div class="field"><label>Customer phone</label><input id="retailPhone"></div>
+<div class="field"><label>Amount received (K)</label><input id="retailPaid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label>Payment method</label><select id="retailPayment"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field span3"><label>Payment reference</label><input id="retailPaymentRef"></div>
+</div><div class="actions"><button onclick="sellRetailProduct()">Complete retail sale</button><button class="secondary" onclick="renderRetail()">Refresh catalogue</button></div>
+<p class="muted">The database validates branch access and available stock, records the sale and deducts stock in one transaction.</p></div>
+<div class="panel"><div class="panel-head"><h2>Product catalogue & stock</h2><span id="retailCount" class="muted"></span></div><div id="retailProductsTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Recent retail sales</h2><div id="retailSalesTable" class="tablewrap"></div></div>
+<div class="note">Apply the V3 SQL migration before using this module. Retail inventory is separate from print-material inventory.</div>
+</section>
+
 <section id="search" class="page">
 <h1>Search & tracking centre</h1><p class="sub">Filter transactions by date, branch, receipt, customer, product, payment status, amount and recorder.</p>
 <div class="panel">
@@ -326,6 +358,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const KEY='raysis_v2_data_1';
+let retailProducts=[];
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ad6r-czuBJm5pmRM7kdAKQ_VHk4SpN4';
 const PROJECT_URL='https://vrstuxentgssrmndcslh.supabase.co';
 let db={sales:[],quotes:[],audit:[],stockMovements:[]},session=null,lastQuote=null,supabaseClient=null,syncQueue=Promise.resolve(),cloudReady=false,cloudReachable=null,connectivityTimer=null,offlineMode=false,reconnecting=false,syncRetryTimer=null,syncRetryAttempt=0;
@@ -576,7 +609,7 @@ async function setAirtelReconciliation(paymentId,status){
 function log(action,detail){db.audit.unshift({id:Date.now()+Math.random(),date:new Date().toLocaleString(),user:session?.label||'System',branch:session?.branch||'All',action,detail});persist()}
 function visibleSales(){return db.sales.filter(s=>session.branch==='All'||s.branch===session.branch)}
 function visibleQuotes(){return db.quotes.filter(q=>session.branch==='All'||q.branch===session.branch)}
-function showPage(id,btn){if(!session)return;if(id==='users'&&session.role!=='ceo'){alert('User administration is restricted to the CEO account.');id='dashboard'}const page=$(id);if(!page||!page.classList.contains('page'))return;document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));page.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='dashboard')renderDashboard();if(id==='sales')renderSales();if(id==='quotations')renderQuotes();if(id==='search')renderSearch();if(id==='audit')renderAudit();if(id==='corrections')loadCorrectionRequests();if(id==='users')loadStaffUsers();if(id==='performance')renderPerformance();if(id==='inventory')renderInventory();if(id==='airtel')loadAirtelReconciliation()}
+function showPage(id,btn){if(!session)return;if(id==='users'&&session.role!=='ceo'){alert('User administration is restricted to the CEO account.');id='dashboard'}const page=$(id);if(!page||!page.classList.contains('page'))return;document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));page.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='dashboard')renderDashboard();if(id==='sales')renderSales();if(id==='quotations')renderQuotes();if(id==='search')renderSearch();if(id==='audit')renderAudit();if(id==='corrections')loadCorrectionRequests();if(id==='users')loadStaffUsers();if(id==='performance')renderPerformance();if(id==='inventory')renderInventory();if(id==='retail')renderRetail();if(id==='airtel')loadAirtelReconciliation()}
 function init(){$('saleDate').value=today();$('qDate').value=today();renderDashboard();renderSales();renderQuotes();renderSearch();renderAudit();$('reportDate').value=today();renderPerformance();renderInventory()}
 function paymentStatus(s){return s.paid>=s.total?'Paid':s.paid>0?'Partially paid':'Unpaid'}
 function tag(status){return '<span class="tag '+(status==='Paid'?'paid':status==='Unpaid'?'unpaid':'partial')+'">'+status+'</span>'}
