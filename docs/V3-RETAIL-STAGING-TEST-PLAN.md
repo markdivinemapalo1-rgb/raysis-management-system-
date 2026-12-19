@@ -4,11 +4,12 @@ Do not run these tests against live business data. Use a staging Supabase projec
 
 ## Database migration
 - [ ] Confirm the V2 combined-upgrade migration is applied and public.capture_raysis_audit() exists.
-- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql, then 202612190003_raysis_v3_costing_profit_reports.sql.
-- [ ] Confirm the V3 retail, handset, supplier, purchase, purchase-line and transfer tables exist.
+- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql, then 202612190003_raysis_v3_costing_profit_reports.sql, then 202612190004_raysis_v3_handset_transfers.sql, then 202612190005_raysis_v3_handset_after_sales.sql.
+- [ ] Confirm the V3 retail, handset, supplier, purchase, purchase-line, transfer and handset after-sales tables exist.
 - [ ] Confirm RLS is enabled on all V3 tables.
 - [ ] Confirm retail, handset, purchase and transfer RPCs are executable by authenticated users but not anon.
 - [ ] Confirm the v3_retail_profit_by_branch view is security-invoker and readable by authenticated users only.
+- [ ] Confirm handset transfer and after-sales RPCs are authenticated-only.
 - [ ] Confirm no service-role key is present in browser files.
 
 ## Access isolation
@@ -56,6 +57,28 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Reconcile revenue, amount collected, outstanding balance, cost of goods and gross profit against test transactions.
 - [ ] Confirm old sales with no recorded cost are visibly treated as incomplete historical costing, not assumed zero-cost profit.
 
+## Serialized handset transfers
+- [ ] Create a draft transfer for an in-stock handset; confirm the handset branch and status do not change at draft.
+- [ ] Dispatch from the source branch; confirm the handset becomes in_transit and cannot be sold.
+- [ ] Confirm the destination branch can see the transfer but the device remains associated with the source branch until receipt.
+- [ ] Receive at the destination; confirm current_branch changes, stock_status returns to in_stock, and IMEI/inventory code remain unchanged.
+- [ ] Confirm source staff cannot receive and destination staff cannot dispatch.
+- [ ] Confirm a second open transfer for the same handset is rejected.
+- [ ] Confirm a sold, reserved, under-repair or written-off handset cannot be dispatched.
+
+## Returns, warranty and repairs
+- [ ] Open a return case against the original handset sale; confirm device status becomes returned.
+- [ ] Open a warranty case with a valid, unexpired warranty period and matching sale; confirm device status becomes under_repair.
+- [ ] Confirm expired or missing warranty end date is rejected for warranty claims.
+- [ ] Open a repair case for an eligible handset and verify branch ownership is enforced.
+- [ ] Confirm a second active case for the same handset is rejected.
+- [ ] Progress a case through diagnosing / awaiting parts and resolve it with an allowed disposition.
+- [ ] Confirm restock returns an eligible device to in_stock; release-to-customer restores sold status for a previously sold device; write-off marks it written_off.
+- [ ] Confirm a sold warranty/repair handset cannot be restocked as store inventory.
+- [ ] Confirm refund amount is recorded only as case information and is not mistaken for an actual payment/refund posting.
+- [ ] Confirm all case and device status changes create audit entries.
+- [ ] Confirm branch users cannot open or update cases for another branch.
+
 ## Serialized handset controls
 - [ ] Create a phone catalogue model with brand, model, RAM, storage and colour.
 - [ ] Register a handset with IMEI 1 and optional IMEI 2.
@@ -79,4 +102,4 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] CEO signs off on the staging evidence before production deployment.
 
 ## Known V3 gaps
-Handset supplier intake automation, handset transfers, returns, warranty/repair workflows, payment-ledger/cashbook integration and offline retry for V3 retail/handset writes are not yet implemented. Gross-profit reporting is implemented from recorded purchase costs; historical stock/sales without cost records still need opening-cost reconciliation. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
+Handset supplier intake automation, V2 payment-ledger/cashbook integration and offline retry for V3 retail/handset writes are not yet implemented. Refund case amounts are recorded only for reference, not posted as financial transactions. Gross-profit reporting is implemented from recorded purchase costs; historical stock/sales without cost records still need opening-cost reconciliation. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
