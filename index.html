@@ -254,6 +254,27 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Quantity received</label><input id="retailReceiveQty" type="number" min="0.01" step="0.01"></div>
 <div class="field"><label>Supplier reference</label><input id="retailReceiveReason" placeholder="Invoice / delivery note"></div>
 </div><div class="actions"><button onclick="receiveRetailStock()">Record stock receipt</button></div></div>
+<div class="panel"><h2>Supplier directory</h2><div class="formgrid">
+<div class="field"><label>Supplier name</label><input id="retailSupplierName" placeholder="Supplier / wholesaler"></div>
+<div class="field"><label>Contact person</label><input id="retailSupplierContact"></div>
+<div class="field"><label>Phone</label><input id="retailSupplierPhone"></div>
+</div><div class="actions"><button onclick="saveRetailSupplier()">Save supplier</button></div>
+<div id="retailSupplierTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Receive supplier purchase</h2><p class="muted">This records one product line per receipt. Repeat for additional product lines using the same supplier invoice reference.</p><div class="formgrid">
+<div class="field"><label>Receiving branch</label><select id="retailPurchaseBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>Supplier</label><select id="retailPurchaseSupplier"></select></div>
+<div class="field"><label>Product</label><select id="retailPurchaseProduct"></select></div>
+<div class="field"><label>Quantity</label><input id="retailPurchaseQty" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label>Unit cost (K)</label><input id="retailPurchaseCost" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Supplier invoice / reference</label><input id="retailPurchaseInvoice"></div>
+</div><div class="actions"><button onclick="receiveSupplierPurchase()">Receive purchase & update stock</button></div><div id="retailPurchaseStatus" class="muted"></div></div>
+<div class="panel"><h2>Branch stock transfers</h2><div class="formgrid">
+<div class="field"><label>Source product</label><select id="retailTransferProduct"></select></div>
+<div class="field"><label>Destination branch</label><select id="retailTransferDestination"><option>Chinsali</option><option>Mansa</option></select></div>
+<div class="field"><label>Quantity</label><input id="retailTransferQty" type="number" min="0.01" step="0.01"></div>
+<div class="field span2"><label>Reason / reference</label><input id="retailTransferReason" placeholder="Branch replenishment / request reference"></div>
+</div><div class="actions"><button onclick="createRetailTransfer()">Create draft transfer</button></div><div id="retailTransferTable" class="tablewrap"></div>
+<p class="muted">Dispatch deducts source stock. The destination branch must confirm receipt before its stock increases. A matching active SKU must exist in both branches.</p></div>
 <div class="panel"><h2>Record retail sale</h2><div class="formgrid">
 <div class="field"><label>Product</label><select id="retailSaleProduct"></select></div>
 <div class="field"><label>Quantity sold</label><input id="retailSaleQty" type="number" min="0.01" step="0.01" value="1"></div>
@@ -1041,12 +1062,91 @@ async function renderRetail(){
   $('retailProductsTable').innerHTML=retailProducts.length?'<table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Category</th><th>Price</th><th>In stock</th><th>Reorder at</th><th>Status</th></tr></thead><tbody>'+retailProducts.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+esc(p.category||'General')+'</td><td>'+money(p.selling_price)+'</td><td><b>'+Number(p.quantity_on_hand)+'</b></td><td>'+Number(p.reorder_level)+'</td><td>'+(p.active?(Number(p.quantity_on_hand)<=Number(p.reorder_level)?'<span class="tag partial">Reorder</span>':'<span class="tag paid">Active</span>'):'<span class="tag unpaid">Inactive</span>')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail products yet. Add the first product above.</div>';
   const sales=sr.data||[];
   $('retailSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Branch</th><th>Product</th><th>Qty</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.product_name)+'</td><td>'+Number(s.quantity)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail sales recorded yet.</div>';
+  await renderPurchasingTransfers();
   await renderPhones();
  }catch(e){
   $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql in Supabase SQL Editor, then refresh. '+esc(e.message||e)+'</div>';
   $('retailSalesTable').innerHTML='';
  }
 }
+async function renderPurchasingTransfers(){
+ const supplierBox=$('retailSupplierTable'),transferBox=$('retailTransferTable');
+ try{
+  const [sup,trs]=await Promise.all([
+   supabaseClient.from('retail_suppliers').select('*').eq('active',true).order('supplier_name'),
+   supabaseClient.from('retail_transfers').select('*').order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(sup.error)throw sup.error;if(trs.error)throw trs.error;
+  const suppliers=sup.data||[],transfers=trs.data||[];
+  $('retailPurchaseSupplier').innerHTML=suppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Add a supplier first</option>';
+  const productOpts=retailProducts.filter(p=>p.active).map(p=>'<option value="'+Number(p.id)+'">'+esc(p.branch_name)+' • '+esc(p.sku)+' • '+esc(p.product_name)+'</option>').join('');
+  $('retailPurchaseProduct').innerHTML=productOpts||'<option value="">No active products</option>';
+  const transferProducts=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
+  $('retailTransferProduct').innerHTML=transferProducts.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.branch_name)+' • '+esc(p.sku)+' • '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+')</option>').join('')||'<option value="">No source products</option>';
+  if(session.branch!=='All'){$('retailPurchaseBranch').value=session.branch;$('retailPurchaseBranch').disabled=true;}
+  else $('retailPurchaseBranch').disabled=false;
+  if(session.branch!=='All'){
+   $('retailTransferDestination').value=session.branch==='Mansa'?'Chinsali':'Mansa';
+   $('retailTransferDestination').disabled=true;
+  }else $('retailTransferDestination').disabled=false;
+  supplierBox.innerHTML=suppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th></tr></thead><tbody>'+suppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No suppliers saved yet.</div>';
+  transferBox.innerHTML=transfers.length?'<table><thead><tr><th>Reference</th><th>Route</th><th>SKU</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody>'+transfers.map(t=>{
+   let action='';
+   if(t.status==='draft'&&(session.branch==='All'||session.branch===t.source_branch))action='<button class="small" onclick="dispatchRetailTransfer('+Number(t.id)+')">Dispatch</button>';
+   if(t.status==='dispatched'&&(session.branch==='All'||session.branch===t.destination_branch))action='<button class="small" onclick="receiveRetailTransfer('+Number(t.id)+')">Confirm receipt</button>';
+   return '<tr><td>'+esc(t.transfer_reference)+'</td><td>'+esc(t.source_branch)+' → '+esc(t.destination_branch)+'</td><td>'+esc(t.sku)+'</td><td>'+Number(t.quantity)+'</td><td>'+esc(t.status)+'</td><td>'+action+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">No branch transfers yet.</div>';
+ }catch(e){
+  supplierBox.innerHTML='<div class="note">Purchasing/transfer tables are not ready. Apply migration 202612190002_raysis_v3_purchasing_transfers.sql. '+esc(e.message||e)+'</div>';
+  transferBox.innerHTML='';
+ }
+}
+async function saveRetailSupplier(){
+ if(!session||!cloudReady)return;
+ const name=$('retailSupplierName').value.trim();
+ if(!name){alert('Enter the supplier name.');return;}
+ try{
+  const {error}=await supabaseClient.from('retail_suppliers').insert({supplier_name:name,contact_person:$('retailSupplierContact').value.trim()||null,phone:$('retailSupplierPhone').value.trim()||null,created_by:session.userId});
+  if(error)throw error;
+  ['retailSupplierName','retailSupplierContact','retailSupplierPhone'].forEach(id=>$(id).value='');
+  await renderPurchasingTransfers();alert('Supplier saved.');
+ }catch(e){alert('Supplier could not be saved: '+(e.message||e));}
+}
+async function receiveSupplierPurchase(){
+ if(!session||!cloudReady)return;
+ const branch=$('retailPurchaseBranch').value,supplier=Number($('retailPurchaseSupplier').value),product=Number($('retailPurchaseProduct').value),qty=Number($('retailPurchaseQty').value),cost=Number($('retailPurchaseCost').value),invoice=$('retailPurchaseInvoice').value.trim();
+ if(!supplier||!product||!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0){alert('Select supplier and product, then enter a valid quantity and unit cost.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive purchases for your assigned branch.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('receive_retail_purchase',{p_branch:branch,p_supplier_id:supplier,p_supplier_invoice:invoice||null,p_lines:[{product_id:product,quantity:qty,unit_cost:cost}],p_notes:null});
+  if(error)throw error;
+  $('retailPurchaseStatus').textContent='Purchase received. Reference ID: '+data;
+  ['retailPurchaseQty','retailPurchaseCost','retailPurchaseInvoice'].forEach(id=>$(id).value='');
+  await renderRetail();alert('Supplier purchase received and stock updated.');
+ }catch(e){alert('Purchase receipt failed: '+(e.message||e));}
+}
+async function createRetailTransfer(){
+ if(!session||!cloudReady)return;
+ const product=Number($('retailTransferProduct').value),qty=Number($('retailTransferQty').value),destination=$('retailTransferDestination').value,reason=$('retailTransferReason').value.trim();
+ if(!product||!Number.isFinite(qty)||qty<=0){alert('Select a source product and enter a valid quantity.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('create_retail_transfer',{p_source_product_id:product,p_quantity:qty,p_destination_branch:destination,p_reason:reason||null});
+  if(error)throw error;
+  $('retailTransferQty').value='';$('retailTransferReason').value='';
+  await renderRetail();alert('Draft transfer created. Dispatch it when the goods leave the source branch. Transfer ID: '+data);
+ }catch(e){alert('Transfer could not be created: '+(e.message||e));}
+}
+async function dispatchRetailTransfer(id){
+ if(!confirm('Dispatch this transfer? Source stock will be deducted.'))return;
+ try{const {error}=await supabaseClient.rpc('dispatch_retail_transfer',{p_transfer_id:id});if(error)throw error;await renderRetail();alert('Transfer dispatched.');}
+ catch(e){alert('Dispatch failed: '+(e.message||e));}
+}
+async function receiveRetailTransfer(id){
+ if(!confirm('Confirm that the goods have physically arrived? Destination stock will increase.'))return;
+ try{const {error}=await supabaseClient.rpc('receive_retail_transfer',{p_transfer_id:id});if(error)throw error;await renderRetail();alert('Transfer received and destination stock updated.');}
+ catch(e){alert('Receipt failed: '+(e.message||e));}
+}
+
 async function saveRetailProduct(){
  if(!session||!cloudReady){alert('Sign in with an active cloud connection first.');return;}
  const branch=$('retailBranch').value,sku=$('retailSku').value.trim(),name=$('retailName').value.trim(),category=$('retailCategory').value.trim()||'General',price=Number($('retailPrice').value),reorder=Number($('retailReorder').value||0);
