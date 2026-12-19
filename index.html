@@ -298,7 +298,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Reference</label><input id="v3PaymentReference"></div>
 <div class="field span2"><label>Notes</label><input id="v3PaymentNotes"></div>
 </div><div class="actions"><button onclick="recordV3Payment()">Record additional payment</button></div>
-<div id="v3PaymentLedgerTable" class="tablewrap"></div>
+<div id="v3PaymentLedgerTable" class="tablewrap"></div><h3>Payment sync queue</h3><div id="v3PaymentQueueTable" class="tablewrap"></div>
 <p class="muted">Initial deposits and later payments are recorded in one V3 ledger. Additional payments are branch-checked, balance-checked and retry-safe. This is separate from the V2 printing-job payment ledger until the accounting integration is completed.</p></div>
 <div class="panel"><h2>Retail & handset gross-profit summary</h2><div id="retailProfitTable" class="tablewrap"></div><p class="muted">Cost of goods uses recorded supplier purchase costs and handset acquisition costs. Historical stock or sales without cost records may show zero cost and should not be treated as final audited profit.</p></div>
 <div class="panel"><h2>Phone model catalogue</h2><p class="muted">Create reusable phone models and variants. Each physical handset is registered separately below.</p>
@@ -476,7 +476,7 @@ async function activateSession(user,allowOffline=false){
  ['saleBranch','qBranch','stockBranch','usageBranch'].forEach(id=>{if(session.branch!=='All')$(id).value=session.branch;$(id).disabled=session.branch!=='All'});
  $('accessInfo').textContent=session.branch==='All'?'CEO access: Mansa and Chinsali records.':'Branch access: '+session.branch+' records only.';
  if(offlineMode){setCloudStatus('Cloud: offline');init();startConnectivityMonitor();return;}
- await loadCloudData();cloudReady=true;setCloudStatus('Cloud: connected',true);queueCloudSync();startConnectivityMonitor();init();flushV3SaleQueue();
+ await loadCloudData();cloudReady=true;setCloudStatus('Cloud: connected',true);queueCloudSync();startConnectivityMonitor();init();flushV3SaleQueue();flushV3PaymentQueue();
 }
 async function login(){
  const email=$('loginEmail').value.trim(),password=$('loginPassword').value,key=SUPABASE_PUBLISHABLE_KEY;
@@ -606,6 +606,7 @@ async function checkCloudConnectivity(){
     setCloudStatus('Cloud: connected');
     queueCloudSync();
     flushV3SaleQueue();
+    flushV3PaymentQueue();
    }
    return true;
   }catch(e){
@@ -1216,6 +1217,7 @@ function refreshV3PaymentSales(){
  }).join('')||'<option value="">No '+(type==='retail'?'retail':'handset')+' sales available</option>';
 }
 async function renderV3Payments(){
+ renderV3PaymentQueue();
  const box=$('v3PaymentLedgerTable');
  try{
   const [retail,handsets,payments]=await Promise.all([
@@ -1232,17 +1234,60 @@ async function renderV3Payments(){
   box.innerHTML='<div class="note">V3 payment ledger requires migration 202612190006_raysis_v3_retail_payment_ledger.sql. '+esc(e.message||e)+'</div>';
  }
 }
+const V3_PAYMENT_QUEUE_KEY='raysis_v3_payment_queue_v1';
+function readV3PaymentQueue(){try{const q=JSON.parse(localStorage.getItem(V3_PAYMENT_QUEUE_KEY)||'[]');return Array.isArray(q)?q:[]}catch(e){return [];}}
+function writeV3PaymentQueue(q){localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(q));renderV3PaymentQueue();}
+function renderV3PaymentQueue(){
+ const host=$('v3PaymentQueueTable');if(!host)return;
+ const rows=readV3PaymentQueue().filter(x=>x.userId===session?.userId&&(session.branch==='All'||x.branch===session.branch));
+ host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Sale</th><th>Amount</th><th>Method</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(new Date(x.createdAt).toLocaleString())+'</td><td>'+esc(x.saleType)+' #'+Number(x.saleId)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.method)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.lastError||'Awaiting confirmation')+'</td><td>'+(x.status==='needs_attention'?'<button class="small" onclick="retryV3Payment(\''+esc(x.id)+'\')">Retry</button> <button class="small secondary" onclick="dismissV3Payment(\''+esc(x.id)+'\')">Remove</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 payment attempts.</div>';
+}
+function dismissV3Payment(id){
+ const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
+ if(!confirm('Remove this rejected local payment attempt? The server did not confirm it.'))return;
+ writeV3PaymentQueue(q.filter(x=>x.id!==id));
+}
+async function retryV3Payment(id){
+ const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId)return;
+ op.status='pending';op.lastError='';writeV3PaymentQueue(q);await flushV3PaymentQueue();
+}
+async function flushV3PaymentQueue(){
+ if(!session||!cloudReady||!supabaseClient)return;
+ if(!window.v3PaymentQueuePromise)window.v3PaymentQueuePromise=Promise.resolve();
+ window.v3PaymentQueuePromise=window.v3PaymentQueuePromise.catch(()=>{}).then(async()=>{
+  const q=readV3PaymentQueue();
+  for(const op of q){
+   if(op.userId!==session.userId||!['pending','sending'].includes(op.status))continue;
+   op.status='sending';writeV3PaymentQueue(q);
+   let result;
+   try{result=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:op.saleType,p_sale_id:op.saleId,p_amount:op.amount,p_payment_method:op.method,p_client_operation_id:op.clientOperationId,p_reference_number:op.reference||null,p_notes:op.notes||null});}
+   catch(e){op.status='pending';op.lastError=e.message||String(e);writeV3PaymentQueue(q);break;}
+   if(result.error){
+    op.status=v3PermanentSaleError(result.error)?'needs_attention':'pending';op.lastError=result.error.message||'Payment confirmation not received';writeV3PaymentQueue(q);
+    if(op.status==='pending')break;continue;
+   }
+   op.status='confirmed';op.paymentId=result.data;op.confirmedAt=new Date().toISOString();op.lastError='Payment ID '+result.data+' confirmed';writeV3PaymentQueue(q);
+  }
+ });
+ return window.v3PaymentQueuePromise;
+}
 async function recordV3Payment(){
- if(!session||!cloudReady)return;
+ if(!session){alert('Sign in before recording a payment.');return;}
  const type=$('v3PaymentSaleType').value,sale=Number($('v3PaymentSale').value),amount=Number($('v3PaymentAmount').value),method=$('v3PaymentMethod').value,reference=$('v3PaymentReference').value.trim(),notes=$('v3PaymentNotes').value.trim();
  if(!sale||!Number.isFinite(amount)||amount<=0){alert('Select a sale and enter an amount greater than zero.');return;}
  if(method==='Airtel Money'&&!reference){alert('Enter the Airtel Money transaction reference.');return;}
- try{
-  const {data,error}=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:type,p_sale_id:sale,p_amount:amount,p_payment_method:method,p_client_operation_id:crypto.randomUUID(),p_reference_number:reference||null,p_notes:notes||null});
-  if(error)throw error;
-  $('v3PaymentAmount').value='';$('v3PaymentReference').value='';$('v3PaymentNotes').value='';
-  await renderRetail();await renderV3Payments();alert('Payment recorded. Ledger entry ID: '+data);
- }catch(e){alert('Payment was not recorded: '+(e.message||e));}
+ const saleRow=(type==='retail'?v3RetailSalesCache:v3HandsetSalesCache).find(x=>Number(x.id)===sale);
+ if(!saleRow){alert('Refresh the sales list before recording this payment.');return;}
+ const op={id:crypto.randomUUID(),userId:session.userId,branch:saleRow.branch_name,saleType:type,saleId:sale,amount,method,reference,notes,clientOperationId:crypto.randomUUID(),status:'pending',createdAt:new Date().toISOString(),lastError:''};
+ const q=readV3PaymentQueue();q.push(op);writeV3PaymentQueue(q);
+ $('v3PaymentAmount').value='';$('v3PaymentReference').value='';$('v3PaymentNotes').value='';
+ if(cloudReady)await flushV3PaymentQueue();
+ const current=readV3PaymentQueue().find(x=>x.id===op.id);
+ if(current?.status==='confirmed'){await renderRetail();await renderV3Payments();alert('Payment recorded and confirmed. Ledger entry ID: '+current.paymentId);}
+ else if(current?.status==='needs_attention')alert('Payment needs review: '+current.lastError);
+ else alert('Payment attempt saved on this device. Do not enter it again; it will retry with the same operation ID when the cloud connection is available.');
 }
 async function renderRetailProfit(){
  const box=$('retailProfitTable');
