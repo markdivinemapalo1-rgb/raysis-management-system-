@@ -1,0 +1,41 @@
+name: Raysis V3 static validation
+
+on:
+  push:
+    branches:
+      - raysis-v3-retail-electronics
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  javascript-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate service worker syntax
+        run: node --check sw.js
+      - name: Validate inline application scripts
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, subprocess, tempfile
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline application scripts found")
+          for number, source in enumerate(scripts, start=1):
+              path = pathlib.Path(tempfile.gettempdir()) / f"raysis-inline-{number}.js"
+              path.write_text(source, encoding="utf-8")
+              print(f"Checking inline script {number}")
+              subprocess.run(["node", "--check", str(path)], check=True)
+          print(f"Validated {len(scripts)} inline script blocks")
+          PY
