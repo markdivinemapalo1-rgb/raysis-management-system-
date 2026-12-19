@@ -8,11 +8,9 @@ alter table public.phone_sales
   add column if not exists client_operation_id uuid;
 
 create unique index if not exists retail_sales_client_operation_id_uidx
-  on public.retail_sales(client_operation_id)
-  ;
+  on public.retail_sales(client_operation_id);
 create unique index if not exists phone_sales_client_operation_id_uidx
-  on public.phone_sales(client_operation_id)
-  where client_operation_id is not null;
+  on public.phone_sales(client_operation_id);
 
 create or replace function public.record_retail_sale_idempotent(
   p_product_id bigint,
