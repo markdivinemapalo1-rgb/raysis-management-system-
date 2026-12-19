@@ -268,6 +268,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Unit cost (K)</label><input id="retailPurchaseCost" type="number" min="0" step="0.01"></div>
 <div class="field"><label>Supplier invoice / reference</label><input id="retailPurchaseInvoice"></div>
 </div><div class="actions"><button onclick="receiveSupplierPurchase()">Receive purchase & update stock</button></div><div id="retailPurchaseStatus" class="muted"></div></div>
+<div class="panel"><h2>Recent supplier purchases</h2><div id="retailPurchaseHistory" class="tablewrap"></div></div>
 <div class="panel"><h2>Branch stock transfers</h2><div class="formgrid">
 <div class="field"><label>Source product</label><select id="retailTransferProduct" onchange="refreshTransferDestination()"></select></div>
 <div class="field"><label>Destination branch</label><select id="retailTransferDestination"><option>Chinsali</option><option>Mansa</option></select></div>
@@ -1083,12 +1084,13 @@ function refreshTransferDestination(){
 async function renderPurchasingTransfers(){
  const supplierBox=$('retailSupplierTable'),transferBox=$('retailTransferTable');
  try{
-  const [sup,trs]=await Promise.all([
+  const [sup,trs,purchases]=await Promise.all([
    supabaseClient.from('retail_suppliers').select('*').eq('active',true).order('supplier_name'),
-   supabaseClient.from('retail_transfers').select('*').order('created_at',{ascending:false}).limit(50)
+   supabaseClient.from('retail_transfers').select('*').order('created_at',{ascending:false}).limit(50),
+   supabaseClient.from('retail_purchases').select('*').order('created_at',{ascending:false}).limit(50)
   ]);
-  if(sup.error)throw sup.error;if(trs.error)throw trs.error;
-  const suppliers=sup.data||[],transfers=trs.data||[];
+  if(sup.error)throw sup.error;if(trs.error)throw trs.error;if(purchases.error)throw purchases.error;
+  const suppliers=sup.data||[],transfers=trs.data||[],purchaseRows=purchases.data||[];
   $('retailPurchaseSupplier').innerHTML=suppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Add a supplier first</option>';
   refreshPurchaseProducts();
   refreshTransferDestination();
@@ -1101,6 +1103,8 @@ async function renderPurchasingTransfers(){
    $('retailTransferDestination').disabled=true;
   }else $('retailTransferDestination').disabled=false;
   supplierBox.innerHTML=suppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th></tr></thead><tbody>'+suppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No suppliers saved yet.</div>';
+  const supplierNames=Object.fromEntries(suppliers.map(s=>[Number(s.id),s.supplier_name]));
+  $('retailPurchaseHistory').innerHTML=purchaseRows.length?'<table><thead><tr><th>Date</th><th>Reference</th><th>Branch</th><th>Supplier</th><th>Invoice</th><th>Total</th></tr></thead><tbody>'+purchaseRows.map(p=>'<tr><td>'+esc(new Date(p.created_at).toLocaleString())+'</td><td>'+esc(p.purchase_reference)+'</td><td>'+esc(p.branch_name)+'</td><td>'+esc(supplierNames[Number(p.supplier_id)]||('Supplier #'+p.supplier_id))+'</td><td>'+esc(p.supplier_invoice||'—')+'</td><td>'+money(p.subtotal)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No supplier purchases recorded yet.</div>';
   transferBox.innerHTML=transfers.length?'<table><thead><tr><th>Reference</th><th>Route</th><th>SKU</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody>'+transfers.map(t=>{
    let action='';
    if(t.status==='draft'&&(session.branch==='All'||session.branch===t.source_branch))action='<button class="small" onclick="dispatchRetailTransfer('+Number(t.id)+')">Dispatch</button>';
