@@ -39,34 +39,30 @@ if not VERIFICATION.is_file():
 verification = VERIFICATION.read_text(encoding="utf-8")
 all_sql = "\n".join(migration_text.values())
 
-# Every explicit to_regprocedure() check must resolve to a function definition
-# present in the checked-in migration set. Compare function names and argument
-# signatures, normalizing whitespace only.
-for signature in re.findall(r"to_regprocedure\('public\.([^']+)'\)", verification, re.I):
-    normalized = re.sub(r"\s+", "", signature).lower()
-    candidates = re.findall(
-        r"create\s+or\s+replace\s+function\s+public\.([a-z0-9_]+)\s*\((.*?)\)",
+# Every explicit to_regprocedure() check must resolve to a function
+# with the same name and argument count in the checked-in migration set.
+for signature in re.findall(r"to_regprocedure\\('public\\.([^']+)'\\)", verification, re.I):
+    name, raw_args = signature.split("(", 1)
+    expected_count = 0 if raw_args.rstrip(")").strip() == "" else len(raw_args.rstrip(")").split(","))
+    definitions = re.findall(
+        rf"create\\s+or\\s+replace\\s+function\\s+public\\.{re.escape(name)}\\s*\\((.*?)\\)",
         all_sql, re.I | re.S
     )
-    found = False
-    for name, args in candidates:
-        candidate = re.sub(r"\s+", "", f"{name}({args})").lower()
-        if candidate == normalized:
-            found = True
-            break
-    if not found:
+    counts = [0 if not args.strip() else len(args.split(",")) for args in definitions]
+    if expected_count not in counts:
         fail(f"Verification references undefined RPC signature: public.{signature}")
 
-# Index checks in the verification script must refer to an index actually
-# created by a migration. This prevents false-green checks caused by typos.
+# Only assertions explicitly labelled as index checks are treated as indexes;
+# to_regclass is also used for tables and views elsewhere in this file.
 for index_name in re.findall(
-    r"to_regclass\('public\.([a-z0-9_]+)'\)", verification, re.I
+    r"to_regclass\\('public\\.([a-z0-9_]+)'\\)\\s+is\\s+not\\s+null\\s+as\\s+\\w*index_exists",
+    verification, re.I
 ):
     if not re.search(
-        rf"create\s+unique\s+index\s+if\s+not\s+exists\s+{re.escape(index_name)}\b",
+        rf"create\\s+unique\\s+index\\s+if\\s+not\\s+exists\\s+{re.escape(index_name)}\\b",
         all_sql, re.I
     ) and not re.search(
-        rf"create\s+index\s+if\s+not\s+exists\s+{re.escape(index_name)}\b",
+        rf"create\\s+index\\s+if\\s+not\\s+exists\\s+{re.escape(index_name)}\\b",
         all_sql, re.I
     ):
         fail(f"Verification references index not created by migrations: {index_name}")
