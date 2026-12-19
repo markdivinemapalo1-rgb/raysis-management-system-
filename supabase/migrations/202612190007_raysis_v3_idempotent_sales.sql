@@ -100,6 +100,7 @@ begin
 
   if v_sale_id is null then
     select * into v_existing from public.retail_sales where client_operation_id=p_client_operation_id;
+    if found and v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
     if not found or v_existing.product_id<>p_product_id or v_existing.quantity<>p_quantity or v_existing.unit_price<>p_expected_unit_price
        or v_existing.customer_name<>trim(p_customer_name)
        or v_existing.customer_phone is distinct from v_phone
@@ -200,6 +201,7 @@ begin
 
   if v_sale_id is null then
     select * into v_existing from public.phone_sales where client_operation_id=p_client_operation_id;
+    if found and v_role<>'ceo' and v_branch is distinct from v_existing.branch_name then raise exception 'Branch access denied'; end if;
     if not found or v_existing.device_id<>p_device_id or v_existing.total_amount<>p_expected_selling_price or v_existing.customer_name<>trim(p_customer_name)
        or v_existing.customer_phone is distinct from v_phone
        or v_existing.amount_paid<>coalesce(p_amount_paid,0)
