@@ -1156,7 +1156,7 @@ function v3ReservedHandsets(){return new Set(v3UserQueue().filter(op=>op.type===
 function renderV3CacheStatus(){const host=$('v3OfflineCacheStatus');if(!host)return;const r=readV3Cache(V3_RETAIL_CACHE_PREFIX),p=readV3Cache(V3_PHONE_CACHE_PREFIX);const fmt=x=>x?.cachedAt?new Date(x.cachedAt).toLocaleString():'not cached';host.textContent='Retail catalogue: '+fmt(r)+' • Handset register: '+fmt(p)+' • Cache is scoped to this signed-in account and branch.';}
 function renderV3SaleQueue(){
  const host=$('v3SaleQueueTable');if(!host)return;const rows=v3UserQueue();
- host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='confirmed'?'paid':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry after review</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';renderV3CacheStatus();
+ host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Local / cloud receipt</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.meta?.receipt||'Pending receipt')+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='confirmed'?'paid':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry after review</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';renderV3CacheStatus();
 }
 function v3PermanentSaleError(error){const code=String(error?.code||'');return (Number(error?.status)>=400&&Number(error?.status)<500)||['P0001','23514','23503','22P02','42501'].includes(code);}
 async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId)return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
@@ -1175,6 +1175,11 @@ async function flushV3SaleQueue(){
     if(op.status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');}
     writeV3SaleQueue(rows);if(op.status==='pending')break;continue;
    }
+   try{
+    const saleTable=op.type==='retail'?'retail_sales':'phone_sales';
+    const confirmedSale=await supabaseClient.from(saleTable).select('receipt_number').eq('id',response.data).single();
+    if(!confirmedSale.error&&confirmedSale.data?.receipt_number)op.meta={...(op.meta||{}),receipt:confirmedSale.data.receipt_number};
+   }catch(e){}
    if(op.type==='retail'){
     const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(op.args.p_product_id));
     if(product){product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(op.args.p_quantity));writeV3Cache(V3_RETAIL_CACHE_PREFIX,{products:cache.products});}
