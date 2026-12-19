@@ -70,3 +70,17 @@ order by tablename,policyname;
 -- These catalog checks do not replace live tests with CEO, Mansa and Chinsali
 -- test accounts. Run the role-isolation and concurrent-sale cases in the
 -- V3-RETAIL-STAGING-TEST-PLAN.md before any production rollout.
+
+
+-- V3 Phase 7: idempotent retail and handset sale retries
+select
+  to_regclass('public.retail_sales_client_operation_id_uidx') is not null as retail_sale_operation_index_exists,
+  to_regclass('public.phone_sales_client_operation_id_uidx') is not null as handset_sale_operation_index_exists,
+  to_regprocedure('public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid)') is not null as retail_idempotent_rpc_exists,
+  to_regprocedure('public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid)') is not null as handset_idempotent_rpc_exists;
+
+select
+  has_function_privilege('anon','public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid)','EXECUTE') as anon_can_record_retail_sale,
+  has_function_privilege('authenticated','public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid)','EXECUTE') as authenticated_can_record_retail_sale,
+  has_function_privilege('anon','public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid)','EXECUTE') as anon_can_record_handset_sale,
+  has_function_privilege('authenticated','public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid)','EXECUTE') as authenticated_can_record_handset_sale;
