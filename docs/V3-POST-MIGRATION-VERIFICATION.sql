@@ -1,0 +1,67 @@
+-- Read-only verification queries for Raysis V3 migrations.
+-- Run after migrations 001, 002 and 003 in the staging Supabase SQL Editor.
+
+-- 1) Required tables and row-level security.
+select c.relname as table_name,
+       c.relrowsecurity as rls_enabled,
+       c.relforcerowsecurity as rls_forced
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public'
+  and c.relname in (
+    'retail_products','retail_stock_movements','retail_sales',
+    'phone_catalogue','phone_devices','phone_sales',
+    'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers'
+  )
+order by c.relname;
+
+-- 2) V3 RPC execution grants: anon must be false; authenticated must be true.
+select p.proname as function_name,
+       pg_get_function_identity_arguments(p.oid) as arguments,
+       has_function_privilege('anon',p.oid,'EXECUTE') as anon_can_execute,
+       has_function_privilege('authenticated',p.oid,'EXECUTE') as authenticated_can_execute
+from pg_proc p
+join pg_namespace n on n.oid=p.pronamespace
+where n.nspname='public'
+  and p.proname in (
+    'receive_retail_stock','record_retail_sale','record_phone_sale',
+    'receive_retail_purchase','create_retail_transfer',
+    'dispatch_retail_transfer','receive_retail_transfer'
+  )
+order by p.proname;
+
+-- 3) The reporting view must use invoker permissions so base-table RLS applies.
+select c.relname as view_name,
+       c.reloptions,
+       pg_get_viewdef(c.oid,true) as view_definition
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relname='v3_retail_profit_by_branch'
+  and c.relkind='v';
+
+-- 4) Critical constraints and indexes.
+select conrelid::regclass as table_name, conname, contype,
+       pg_get_constraintdef(oid) as definition
+from pg_constraint
+where conrelid in (
+  'public.retail_products'::regclass,
+  'public.retail_stock_movements'::regclass,
+  'public.retail_transfers'::regclass,
+  'public.phone_devices'::regclass
+)
+order by table_name::text,conname;
+
+-- 5) RLS policy inventory for the V3 tables.
+select tablename,policyname,cmd,roles,qual,with_check
+from pg_policies
+where schemaname='public'
+  and tablename in (
+    'retail_products','retail_stock_movements','retail_sales',
+    'phone_catalogue','phone_devices','phone_sales',
+    'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers'
+  )
+order by tablename,policyname;
+
+-- These catalog checks do not replace live tests with CEO, Mansa and Chinsali
+-- test accounts. Run the role-isolation and concurrent-sale cases in the
+-- V3-RETAIL-STAGING-TEST-PLAN.md before any production rollout.
