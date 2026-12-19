@@ -31,7 +31,7 @@ Phase-2 database workflow includes a supplier directory, branch-specific purchas
 
 ## 6. Retail sales
 
-Retail accessory sales validate stock server-side, record receipts and deduct quantities atomically. Handset sales select a specific physical device, capture its identity, record the sale and mark the device sold in one transaction. Retail and handset sales snapshot cost of goods at sale time. A branch-level profit view reports revenue, cash collected, outstanding balance, cost of goods and gross profit. Integration with V2 customer, payment ledger, cashbook, deposit and partial-payment workflows remains pending.
+Retail accessory sales validate stock server-side, record receipts and deduct quantities atomically. Handset sales select a specific physical device, capture its identity, record the sale and mark the device sold in one transaction. Retail and handset sales snapshot cost of goods at sale time. A branch-level profit view reports revenue, cash collected, outstanding balance, cost of goods and gross profit. The V3 retail/handset payment ledger supports initial deposits and additional payments with idempotent retries. It remains separate from the V2 print-job payment ledger and cashbook; unified cashbook posting is pending.
 
 ## 7. Branch transfers
 
@@ -74,7 +74,9 @@ Not yet implemented or verified:
 - Multi-line purchase entry and serialized handset supplier intake.
 - Posting V3 payment ledger transactions into V2 cashbook/finance reports; service-case refund amounts are not yet posted to the ledger.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
-- Offline queue/idempotent retry for V3 retail/handset writes.
-- Live Supabase migration execution, real-account branch-isolation tests, concurrency tests and production deployment.
+- Offline queue/idempotent retry for V3 retail and handset sales, plus additional V3 retail/handset payments, is implemented in the browser; retries occur when the app is reopened or connectivity returns. Other workflows such as supplier purchases, transfers and service cases are not fully offline queued.
+- Live Supabase migration execution, real-account branch-isolation tests, concurrent sale/payment tests, end-to-end offline tests on multiple devices, backup/restore evidence and production deployment.
+- V3 additional payments are not yet posted into the V2 cashbook; historical inventory/sales costing needs reconciliation, and serialized handset supplier intake is not yet a dedicated purchasing workflow.
+- Refund amounts on service cases are informational only; actual refund/payment posting is not implemented.
 
 Do not mark V3 release acceptance complete until every item is tested in staging and approved for production.
