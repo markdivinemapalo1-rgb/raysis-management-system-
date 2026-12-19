@@ -1152,8 +1152,10 @@ function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),
 function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(e){return [];}}
 function writeV3SaleQueue(rows){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();}
 function v3UserQueue(){return readV3SaleQueue().filter(op=>op.userId===session?.userId&&(session.branch==='All'||op.branch===session.branch));}
-function v3ReservedRetail(productId){return v3UserQueue().filter(op=>op.type==='retail'&&Number(op.args.p_product_id)===Number(productId)&&['pending','sending'].includes(op.status)).reduce((n,op)=>n+Number(op.args.p_quantity||0),0);}
-function v3ReservedHandsets(){return new Set(v3UserQueue().filter(op=>op.type==='handset'&&['pending','sending'].includes(op.status)).map(op=>Number(op.args.p_device_id)));}
+// Local reservations are shared across accounts on this device for the same branch. Queue visibility and cloud sync remain account-scoped.
+function v3LocalPendingQueue(){return readV3SaleQueue().filter(op=>['pending','sending'].includes(op.status)&&(session?.branch==='All'||op.branch===session?.branch));}
+function v3ReservedRetail(productId){return v3LocalPendingQueue().filter(op=>op.type==='retail'&&Number(op.args.p_product_id)===Number(productId)).reduce((n,op)=>n+Number(op.args.p_quantity||0),0);}
+function v3ReservedHandsets(){return new Set(v3LocalPendingQueue().filter(op=>op.type==='handset').map(op=>Number(op.args.p_device_id)));}
 function renderV3CacheStatus(){const host=$('v3OfflineCacheStatus');if(!host)return;const r=readV3Cache(V3_RETAIL_CACHE_PREFIX),p=readV3Cache(V3_PHONE_CACHE_PREFIX);const fmt=x=>x?.cachedAt?new Date(x.cachedAt).toLocaleString():'not cached';host.textContent='Retail catalogue: '+fmt(r)+' • Handset register: '+fmt(p)+' • Cache is scoped to this signed-in account and branch.';}
 function renderV3SaleQueue(){
  const host=$('v3SaleQueueTable');if(!host)return;const rows=v3UserQueue();
