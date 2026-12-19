@@ -101,9 +101,17 @@ app_path = ROOT / "index.html"
 if not app_path.is_file():
     fail("Missing index.html")
 app = app_path.read_text(encoding="utf-8")
-branch_guard = "op.userId!==session.userId||(session.branch!=='All'&&op.branch!==session.branch)"
+branch_guard = "op.userId!==syncUserId||(syncBranch!=='All'&&op.branch!==syncBranch)"
 if app.count(branch_guard) < 2:
-    fail("V3 sale and payment queue sync must both enforce account and branch scope")
+    fail("V3 sale and payment queue sync must both enforce the captured account and branch scope")
+if "function updateV3SaleQueueOperation(id,patch,expectedStatus)" not in app:
+    fail("V3 sale status updates must re-read the latest queue before patching one operation")
+if "function updateV3PaymentQueueOperation(id,patch,expectedStatus)" not in app:
+    fail("V3 payment status updates must re-read the latest queue before patching one operation")
+if app.count("if(!merged.has(op.id))merged.set(op.id,op);") < 2:
+    fail("V3 queue append operations must not overwrite newer same-ID status from another tab")
+if app.count("},'sending');") < 4:
+    fail("V3 sale and payment sync responses must only update operations still marked sending")
 retry_guard = "op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch)"
 if app.count(retry_guard) < 2:
     fail("Manual sale and payment retries must enforce account and branch scope")
