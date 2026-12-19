@@ -105,7 +105,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re, subprocess, tempfile
           html = pathlib.Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, flags=re.I | re.S)
           if not scripts:
               raise SystemExit("No inline application scripts found")
           for number, source in enumerate(scripts, start=1):
@@ -134,6 +134,3 @@ jobs:
             - Supabase, production deployment, and main are outside this automation's permissions.
 
             Review the checkpoint and test evidence before merging any changes.
-          labels: |
-            automation
-            raysis-v3
