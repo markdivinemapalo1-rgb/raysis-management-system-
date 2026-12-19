@@ -68,6 +68,10 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Verify transfer history is visible to both involved branches and CEO.
 
 ## V3 additional payment retry queue
+- [ ] Double-click Record Payment rapidly; confirm only one local payment operation is created and only one ledger entry is posted.
+- [ ] Queue a payment while signed in as Mansa, switch to Chinsali on the same device, and confirm the Mansa queue item is neither displayed nor synced under the Chinsali session.
+- [ ] Attempt a manual retry while signed into a different branch; confirm the client refuses to submit the queued operation.
+- [ ] Confirm a branch-scoped user cannot create a payment from a cached sale belonging to the other branch.
 - [ ] Record an additional retail payment and confirm it appears once in the V3 payment ledger.
 - [ ] Simulate a response timeout after the payment is committed, then retry the saved operation; confirm the same payment ID is returned and the balance is not reduced twice.
 - [ ] Reload the browser while a payment attempt is awaiting confirmation; sign in as the same user and verify the persisted queue retries with its original operation ID.
