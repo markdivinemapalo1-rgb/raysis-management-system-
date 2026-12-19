@@ -238,30 +238,33 @@ create table if not exists public.phone_sales (
 
 create or replace function public.validate_phone_device_imeis()
 returns trigger language plpgsql set search_path=public
-as $
+as $$
+declare v_imei1 text; v_imei2 text;
 begin
- if NEW.imei2_normalized is null then
-  perform pg_advisory_xact_lock(hashtext(NEW.imei1_normalized));
+ v_imei1:=regexp_replace(coalesce(NEW.imei1,''),'[^0-9]','','g');
+ v_imei2:=nullif(regexp_replace(coalesce(NEW.imei2,''),'[^0-9]','','g'),'');
+ if v_imei2 is null then
+  perform pg_advisory_xact_lock(hashtext(v_imei1));
  else
-  if NEW.imei1_normalized < NEW.imei2_normalized then
-   perform pg_advisory_xact_lock(hashtext(NEW.imei1_normalized));
-   perform pg_advisory_xact_lock(hashtext(NEW.imei2_normalized));
+  if v_imei1 < v_imei2 then
+   perform pg_advisory_xact_lock(hashtext(v_imei1));
+   perform pg_advisory_xact_lock(hashtext(v_imei2));
   else
-   perform pg_advisory_xact_lock(hashtext(NEW.imei2_normalized));
-   perform pg_advisory_xact_lock(hashtext(NEW.imei1_normalized));
+   perform pg_advisory_xact_lock(hashtext(v_imei2));
+   perform pg_advisory_xact_lock(hashtext(v_imei1));
   end if;
  end if;
  if exists (
   select 1 from public.phone_devices d
   where d.id is distinct from NEW.id
-    and (d.imei1_normalized in (NEW.imei1_normalized,NEW.imei2_normalized)
-      or d.imei2_normalized in (NEW.imei1_normalized,NEW.imei2_normalized))
+    and (d.imei1_normalized in (v_imei1,v_imei2)
+      or d.imei2_normalized in (v_imei1,v_imei2))
  ) then
   raise exception 'IMEI already exists on another handset';
  end if;
  return NEW;
 end;
-$;
+$$;
 drop trigger if exists phone_devices_validate_imeis on public.phone_devices;
 create trigger phone_devices_validate_imeis before insert or update of imei1,imei2 on public.phone_devices
 for each row execute function public.validate_phone_device_imeis();
