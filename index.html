@@ -1197,7 +1197,9 @@ function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),
 function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(e){return [];}}
 function writeV3SaleQueue(rows){
  const latest=readV3SaleQueue(),merged=new Map(latest.map(op=>[op.id,op]));
- rows.forEach(op=>{const current=merged.get(op.id);merged.set(op.id,current?{...current,...op}:op);});
+ // This writer is used to append newly created operations. Never replay an older
+ // snapshot over a same-ID operation that another tab may have just advanced.
+ rows.forEach(op=>{if(!merged.has(op.id))merged.set(op.id,op);});
  localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3SaleQueue();
 }
 function removeV3SaleQueueOperation(id){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(readV3SaleQueue().filter(op=>op.id!==id)));renderV3SaleQueue();}
@@ -1312,7 +1314,9 @@ const V3_PAYMENT_QUEUE_KEY='raysis_v3_payment_queue_v1';
 function readV3PaymentQueue(){try{const q=JSON.parse(localStorage.getItem(V3_PAYMENT_QUEUE_KEY)||'[]');return Array.isArray(q)?q:[]}catch(e){return [];}}
 function writeV3PaymentQueue(q){
  const latest=readV3PaymentQueue(),merged=new Map(latest.map(op=>[op.id,op]));
- q.forEach(op=>{const current=merged.get(op.id);merged.set(op.id,current?{...current,...op}:op);});
+ // This writer appends new operations only; same-ID status changes use the
+ // fresh-read update helper so stale snapshots cannot roll them back.
+ q.forEach(op=>{if(!merged.has(op.id))merged.set(op.id,op);});
  localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3PaymentQueue();
 }
 function removeV3PaymentQueueOperation(id){localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(readV3PaymentQueue().filter(op=>op.id!==id)));renderV3PaymentQueue();}
