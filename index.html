@@ -1218,45 +1218,63 @@ function dismissV3SaleOperation(id){
  if(!confirm('Remove this rejected local sale attempt? The server did not confirm it as a sale. You can correct the issue and enter a new sale.'))return;
  removeV3SaleQueueOperation(id);
 }
-async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
+function updateV3SaleQueueOperation(id,patch,expectedStatus){
+ const rows=readV3SaleQueue(),index=rows.findIndex(op=>op.id===id);
+ if(index<0||(expectedStatus&&rows[index].status!==expectedStatus))return false;
+ rows[index]={...rows[index],...patch};
+ localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();return true;
+}
+async function retryV3SaleOperation(id){
+ const op=readV3SaleQueue().find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;
+ if(updateV3SaleQueueOperation(id,{status:'pending',lastError:''},'needs_attention'))await flushV3SaleQueue();
+}
 async function flushV3SaleQueue(){
  if(!cloudReady||!supabaseClient||!session)return;
  v3SaleQueuePromise=v3SaleQueuePromise.catch(()=>{}).then(async()=>{
   const syncUserId=session.userId,syncBranch=session.branch;
   const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.branch===syncBranch;
-  const rows=readV3SaleQueue();
-  for(const op of rows){
-   if(!session||op.userId!==session.userId||(session.branch!=='All'&&op.branch!==session.branch)||!['pending','sending'].includes(op.status))continue;
-   op.status='sending';writeV3SaleQueue(rows);
+  const operationIds=readV3SaleQueue().filter(op=>op.userId===syncUserId&&(syncBranch==='All'||op.branch===syncBranch)&&['pending','sending'].includes(op.status)).map(op=>op.id);
+  for(const id of operationIds){
+   if(!sameSyncSession())break;
+   const op=readV3SaleQueue().find(item=>item.id===id);
+   if(!op||op.userId!==syncUserId||(syncBranch!=='All'&&op.branch!==syncBranch)||!['pending','sending'].includes(op.status))continue;
+   if(!updateV3SaleQueueOperation(id,{status:'sending',lastError:''}))continue;
+   const sending=readV3SaleQueue().find(item=>item.id===id);if(!sending||sending.status!=='sending')continue;
    let response;
-   try{response=await supabaseClient.rpc(op.rpc,{...op.args,p_client_operation_id:op.clientOperationId});}
-   catch(e){if(!sameSyncSession())break;op.status='pending';op.lastError=e.message||String(e);cloudReachable=false;setCloudStatus('Cloud: sale sync pending');writeV3SaleQueue(rows);break;}
+   try{response=await supabaseClient.rpc(sending.rpc,{...sending.args,p_client_operation_id:sending.clientOperationId});}
+   catch(e){
+    if(!sameSyncSession())break;
+    updateV3SaleQueueOperation(id,{status:'pending',lastError:e.message||String(e)},'sending');
+    cloudReachable=false;setCloudStatus('Cloud: sale sync pending');break;
+   }
    if(!sameSyncSession())break;
    if(response.error){
-    op.status=v3PermanentSaleError(response.error)?'needs_attention':'pending';op.lastError=response.error.message||'Cloud response was not confirmed';
-    if(op.status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');}
-    writeV3SaleQueue(rows);if(op.status==='pending')break;continue;
+    const status=v3PermanentSaleError(response.error)?'needs_attention':'pending';
+    updateV3SaleQueueOperation(id,{status,lastError:response.error.message||'Cloud response was not confirmed'},'sending');
+    if(status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');break;}
+    continue;
    }
+   let receipt='';
    try{
-    const saleTable=op.type==='retail'?'retail_sales':'phone_sales';
+    const saleTable=sending.type==='retail'?'retail_sales':'phone_sales';
     const confirmedSale=await supabaseClient.from(saleTable).select('receipt_number').eq('id',response.data).single();
-    if(!confirmedSale.error&&confirmedSale.data?.receipt_number)op.meta={...(op.meta||{}),receipt:confirmedSale.data.receipt_number};
+    if(!confirmedSale.error)receipt=confirmedSale.data?.receipt_number||'';
    }catch(e){}
    if(!sameSyncSession())break;
-   if(op.type==='retail'){
-    const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(op.args.p_product_id));
+   if(sending.type==='retail'){
+    const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(sending.args.p_product_id));
     if(product){
-     const fresh=await supabaseClient.from('retail_products').select('*').eq('id',op.args.p_product_id).single();
-     // The session may change during this secondary stock refresh, after the sale RPC already succeeded.
-     // Do not write the previous account's cache or queue status into the newly active session.
+     const fresh=await supabaseClient.from('retail_products').select('*').eq('id',sending.args.p_product_id).single();
      if(!sameSyncSession())break;
-     if(!fresh.error)Object.assign(product,fresh.data);else product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(op.args.p_quantity));
+     if(!fresh.error)Object.assign(product,fresh.data);else product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(sending.args.p_quantity));
      writeV3Cache(V3_RETAIL_CACHE_PREFIX,cache);
     }
-   }else if(op.type==='handset'){
-    const cache=readV3Cache(V3_PHONE_CACHE_PREFIX);if(cache?.devices){cache.devices=cache.devices.filter(d=>Number(d.id)!==Number(op.args.p_device_id));writeV3Cache(V3_PHONE_CACHE_PREFIX,cache);}
+   }else if(sending.type==='handset'){
+    const cache=readV3Cache(V3_PHONE_CACHE_PREFIX);if(cache?.devices){cache.devices=cache.devices.filter(d=>Number(d.id)!==Number(sending.args.p_device_id));writeV3Cache(V3_PHONE_CACHE_PREFIX,cache);}
    }
-   op.status='confirmed';op.lastError='Cloud sale ID '+response.data+' • stock updated';op.confirmedAt=new Date().toISOString();writeV3SaleQueue(rows);
+   if(!sameSyncSession())break;
+   updateV3SaleQueueOperation(id,{status:'confirmed',meta:receipt?{...(sending.meta||{}),receipt}:sending.meta,lastError:'Cloud sale ID '+response.data+' • stock updated',confirmedAt:new Date().toISOString()},'sending');
   }
  });
  return v3SaleQueuePromise;
@@ -1309,10 +1327,16 @@ function dismissV3Payment(id){
  if(!confirm('Remove this rejected local payment attempt? The server did not confirm it.'))return;
  removeV3PaymentQueueOperation(id);
 }
+function updateV3PaymentQueueOperation(id,patch,expectedStatus){
+ const rows=readV3PaymentQueue(),index=rows.findIndex(op=>op.id===id);
+ if(index<0||(expectedStatus&&rows[index].status!==expectedStatus))return false;
+ rows[index]={...rows[index],...patch};
+ localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(rows));renderV3PaymentQueue();return true;
+}
 async function retryV3Payment(id){
- const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
+ const op=readV3PaymentQueue().find(x=>x.id===id);
  if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;
- op.status='pending';op.lastError='';writeV3PaymentQueue(q);await flushV3PaymentQueue();
+ if(updateV3PaymentQueueOperation(id,{status:'pending',lastError:''},'needs_attention'))await flushV3PaymentQueue();
 }
 async function flushV3PaymentQueue(){
  if(!session||!cloudReady||!supabaseClient)return;
@@ -1320,19 +1344,26 @@ async function flushV3PaymentQueue(){
  window.v3PaymentQueuePromise=window.v3PaymentQueuePromise.catch(()=>{}).then(async()=>{
   const syncUserId=session.userId,syncBranch=session.branch;
   const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.branch===syncBranch;
-  const q=readV3PaymentQueue();
-  for(const op of q){
-   if(!session||op.userId!==session.userId||(session.branch!=='All'&&op.branch!==session.branch)||!['pending','sending'].includes(op.status))continue;
-   op.status='sending';writeV3PaymentQueue(q);
+  const operationIds=readV3PaymentQueue().filter(op=>op.userId===syncUserId&&(syncBranch==='All'||op.branch===syncBranch)&&['pending','sending'].includes(op.status)).map(op=>op.id);
+  for(const id of operationIds){
+   if(!sameSyncSession())break;
+   const op=readV3PaymentQueue().find(item=>item.id===id);
+   if(!op||op.userId!==syncUserId||(syncBranch!=='All'&&op.branch!==syncBranch)||!['pending','sending'].includes(op.status))continue;
+   if(!updateV3PaymentQueueOperation(id,{status:'sending',lastError:''}))continue;
+   const sending=readV3PaymentQueue().find(item=>item.id===id);if(!sending||sending.status!=='sending')continue;
    let result;
-   try{result=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:op.saleType,p_sale_id:op.saleId,p_amount:op.amount,p_payment_method:op.method,p_client_operation_id:op.clientOperationId,p_reference_number:op.reference||null,p_notes:op.notes||null});}
-   catch(e){if(!sameSyncSession())break;op.status='pending';op.lastError=e.message||String(e);writeV3PaymentQueue(q);break;}
+   try{result=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:sending.saleType,p_sale_id:sending.saleId,p_amount:sending.amount,p_payment_method:sending.method,p_client_operation_id:sending.clientOperationId,p_reference_number:sending.reference||null,p_notes:sending.notes||null});}
+   catch(e){
+    if(!sameSyncSession())break;
+    updateV3PaymentQueueOperation(id,{status:'pending',lastError:e.message||String(e)},'sending');break;
+   }
    if(!sameSyncSession())break;
    if(result.error){
-    op.status=v3PermanentSaleError(result.error)?'needs_attention':'pending';op.lastError=result.error.message||'Payment confirmation not received';writeV3PaymentQueue(q);
-    if(op.status==='pending')break;continue;
+    const status=v3PermanentSaleError(result.error)?'needs_attention':'pending';
+    updateV3PaymentQueueOperation(id,{status,lastError:result.error.message||'Payment confirmation not received'},'sending');
+    if(status==='pending')break;continue;
    }
-   op.status='confirmed';op.paymentId=result.data;op.confirmedAt=new Date().toISOString();op.lastError='Payment ID '+result.data+' confirmed';writeV3PaymentQueue(q);
+   updateV3PaymentQueueOperation(id,{status:'confirmed',paymentId:result.data,confirmedAt:new Date().toISOString(),lastError:'Payment ID '+result.data+' confirmed'},'sending');
   }
  });
  return window.v3PaymentQueuePromise;
