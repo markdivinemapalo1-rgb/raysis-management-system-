@@ -243,4 +243,33 @@ grant execute on function public.create_retail_transfer(bigint,numeric,text,text
 grant execute on function public.dispatch_retail_transfer(bigint) to authenticated;
 grant execute on function public.receive_retail_transfer(bigint) to authenticated;
 
+
+-- Record purchase and transfer lifecycle changes in the existing audit ledger.
+create or replace function public.capture_raysis_transfer_audit()
+returns trigger language plpgsql security definer set search_path=public
+as $
+declare v_old jsonb; v_new jsonb; v_branch text; v_id text;
+begin
+ if TG_OP='DELETE' then
+  v_old:=to_jsonb(OLD); v_branch:=v_old->>'source_branch'; v_id:=v_old->>'transfer_reference';
+ elsif TG_OP='UPDATE' then
+  v_old:=to_jsonb(OLD); v_new:=to_jsonb(NEW);
+  v_branch:=case when v_new->>'status'='received' then v_new->>'destination_branch' else v_new->>'source_branch' end;
+  v_id:=coalesce(v_new->>'transfer_reference',v_old->>'transfer_reference');
+ else
+  v_new:=to_jsonb(NEW); v_branch:=v_new->>'source_branch'; v_id:=v_new->>'transfer_reference';
+ end if;
+ insert into public.audit_logs(actor_id,branch_name,table_name,record_id,action,old_data,new_data)
+ values(auth.uid(),v_branch,TG_TABLE_NAME,v_id,TG_OP,v_old,v_new);
+ if TG_OP='DELETE' then return OLD; else return NEW; end if;
+end;
+$;
+
+drop trigger if exists raysis_audit_retail_purchases on public.retail_purchases;
+create trigger raysis_audit_retail_purchases after insert or update or delete on public.retail_purchases
+ for each row execute function public.capture_raysis_audit();
+drop trigger if exists raysis_audit_retail_transfers on public.retail_transfers;
+create trigger raysis_audit_retail_transfers after insert or update or delete on public.retail_transfers
+ for each row execute function public.capture_raysis_transfer_audit();
+
 commit;
