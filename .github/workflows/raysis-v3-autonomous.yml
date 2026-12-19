@@ -1,4 +1,4 @@
-name: Raysis V3 autonomous development
+name: Raysis V3 scheduled safety validation
 
 on:
   workflow_dispatch:
@@ -9,103 +9,33 @@ permissions:
   contents: read
 
 concurrency:
-  group: raysis-v3-autonomous
+  group: raysis-v3-scheduled-validation
   cancel-in-progress: false
 
 jobs:
-  agent:
-    name: Codex engineering batch
+  validate:
+    name: Validate V3 source without paid AI API
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-    permissions:
-      contents: read
-    steps:
-      - name: Check out the V3 development branch
-        uses: actions/checkout@v4
-        with:
-          ref: raysis-v3-retail-electronics
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Check required OpenAI secret is configured
-        env:
-          HAS_OPENAI_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
-        run: |
-          if [ "$HAS_OPENAI_KEY" != "true" ]; then
-            echo "::error::Add the OPENAI_API_KEY repository Actions secret before running the autonomous agent."
-            exit 1
-          fi
-
-      - name: Run Codex on the next safe V3 task
-        id: codex
-        uses: openai/codex-action@v1
-        with:
-          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
-          permission-profile: ":workspace"
-          safety-strategy: drop-sudo
-          prompt-file: .github/codex/RAYSIS-V3-AUTONOMOUS-PROMPT.md
-          output-file: /tmp/raysis-v3-agent-report.md
-
-      - name: Include tracked and new-file changes in patch
-        shell: bash
-        run: |
-          git add -N -- .
-          git diff --binary HEAD > /tmp/raysis-v3.patch
-          if [ ! -s /tmp/raysis-v3.patch ]; then
-            echo "No source changes produced in this run."
-            printf "No patch generated.\n" > /tmp/raysis-v3.patch
-          fi
-
-      - name: Upload proposed patch and report
-        uses: actions/upload-artifact@v4
-        with:
-          name: raysis-v3-agent-output
-          path: |
-            /tmp/raysis-v3.patch
-            /tmp/raysis-v3-agent-report.md
-          if-no-files-found: error
-          retention-days: 7
-
-  validate-and-propose:
-    name: Validate and open review PR
-    needs: agent
-    if: ${{ needs.agent.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
+    timeout-minutes: 15
     steps:
       - name: Check out V3 development branch
         uses: actions/checkout@v4
         with:
+          repository: markdivinemapalo1-rgb/raysis-management-system-
           ref: raysis-v3-retail-electronics
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Download proposed patch
-        uses: actions/download-artifact@v4
-        with:
-          name: raysis-v3-agent-output
-          path: /tmp/raysis-v3-agent-output
-
-      - name: Apply patch
-        shell: bash
-        run: |
-          if grep -q "No patch generated" /tmp/raysis-v3-agent-output/raysis-v3.patch; then
-            echo "Codex produced no code or documentation changes."
-            exit 0
-          fi
-          git apply --check /tmp/raysis-v3-agent-output/raysis-v3.patch
-          git apply /tmp/raysis-v3-agent-output/raysis-v3.patch
-
-      - name: Run repository safety checks
-        shell: bash
+      - name: Validate service worker and V3 contracts
         run: |
           node --check sw.js
           python3 scripts/validate-v3-contracts.py
+
+      - name: Validate inline application JavaScript
+        run: |
           python3 - <<'PY'
           import pathlib, re, subprocess, tempfile
           html = pathlib.Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, flags=re.I | re.S)
+          scripts = re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script>", html, flags=re.I | re.S)
           if not scripts:
               raise SystemExit("No inline application scripts found")
           for number, source in enumerate(scripts, start=1):
@@ -114,23 +44,3 @@ jobs:
               subprocess.run(["node", "--check", str(path)], check=True)
           print(f"Validated {len(scripts)} inline script blocks")
           PY
-
-      - name: Create or update autonomous review pull request
-        if: success()
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          base: raysis-v3-retail-electronics
-          branch: codex/raysis-v3-autonomous
-          delete-branch: false
-          commit-message: "chore(v3): autonomous engineering batch"
-          title: "Raysis V3 autonomous engineering batch"
-          body: |
-            Automated Codex proposal for the V3 development branch.
-
-            - Source branch: `raysis-v3-retail-electronics`
-            - This PR is review-only and does not merge or deploy.
-            - Repository static checks run before the PR is created.
-            - Supabase, production deployment, and main are outside this automation's permissions.
-
-            Review the checkpoint and test evidence before merging any changes.
