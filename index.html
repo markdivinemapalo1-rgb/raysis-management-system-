@@ -241,6 +241,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <section id="retail" class="page">
 <h1>Retail & Electronics</h1>
 <p class="sub">Branch-separated product catalogue, quantity-on-hand, stock receipts and retail sales.</p>
+<div class="panel"><div class="panel-head"><h2>Sale sync & retry queue</h2><button class="small secondary" onclick="flushV3SaleQueue()">Retry pending sync</button></div><p class="muted">Sale attempts are saved on this device with a fixed operation ID before cloud submission. If the connection drops after the database commits, retrying the same operation will return the original sale instead of selling twice.</p><div id="v3SaleQueueTable" class="tablewrap"><div class="empty">No pending V3 sale attempts.</div></div></div>
 <div class="panel"><h2>Add product</h2><div class="formgrid">
 <div class="field"><label>Branch</label><select id="retailBranch"><option>Mansa</option><option>Chinsali</option></select></div>
 <div class="field"><label>SKU / product code</label><input id="retailSku" placeholder="e.g. USB-C-20W"></div>
@@ -474,7 +475,7 @@ async function activateSession(user,allowOffline=false){
  ['saleBranch','qBranch','stockBranch','usageBranch'].forEach(id=>{if(session.branch!=='All')$(id).value=session.branch;$(id).disabled=session.branch!=='All'});
  $('accessInfo').textContent=session.branch==='All'?'CEO access: Mansa and Chinsali records.':'Branch access: '+session.branch+' records only.';
  if(offlineMode){setCloudStatus('Cloud: offline');init();startConnectivityMonitor();return;}
- await loadCloudData();cloudReady=true;setCloudStatus('Cloud: connected',true);queueCloudSync();startConnectivityMonitor();init();
+ await loadCloudData();cloudReady=true;setCloudStatus('Cloud: connected',true);queueCloudSync();startConnectivityMonitor();init();flushV3SaleQueue();
 }
 async function login(){
  const email=$('loginEmail').value.trim(),password=$('loginPassword').value,key=SUPABASE_PUBLISHABLE_KEY;
@@ -603,6 +604,7 @@ async function checkCloudConnectivity(){
    if(cloudReady&&(wasReachable===false||statusText.includes('checking connection')||statusText.includes('offline'))){
     setCloudStatus('Cloud: connected');
     queueCloudSync();
+    flushV3SaleQueue();
    }
    return true;
   }catch(e){
@@ -1074,6 +1076,7 @@ async function loadStaffUsers(){
 
 function clearRetailProduct(){['retailSku','retailName','retailCategory','retailPrice'].forEach(id=>$(id).value='');$('retailReorder').value='2';}
 async function renderRetail(){
+ renderV3SaleQueue();
  if(!session||!supabaseClient||!cloudReady)return;
  $('retailProductsTable').textContent='Loading catalogue…';
  try{
@@ -1101,6 +1104,43 @@ async function renderRetail(){
   $('retailSalesTable').innerHTML='';
  }
 }
+const V3_SALE_QUEUE_KEY='raysis_v3_sale_queue_v1';
+let v3SaleQueuePromise=Promise.resolve();
+function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[]}catch(e){return [];}}
+function writeV3SaleQueue(rows){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();}
+function renderV3SaleQueue(){
+ const host=$('v3SaleQueueTable');if(!host)return;
+ const rows=readV3SaleQueue();
+ host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='sending'?'partial':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry after correction</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';
+}
+async function retryV3SaleOperation(id){
+ const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op)return;
+ op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();
+}
+async function flushV3SaleQueue(){
+ if(!cloudReady||!supabaseClient)return;
+ v3SaleQueuePromise=v3SaleQueuePromise.then(async()=>{
+  const rows=readV3SaleQueue();
+  for(const op of rows){
+   if(!['pending','sending'].includes(op.status))continue;
+   op.status='sending';writeV3SaleQueue(rows);
+   let response;
+   try{response=await supabaseClient.rpc(op.rpc,{...op.args,p_client_operation_id:op.clientOperationId});}
+   catch(e){op.status='pending';op.lastError=e.message||String(e);writeV3SaleQueue(rows);break;}
+   if(response.error){
+    op.status=response.error.status?'needs_attention':'pending';
+    op.lastError=response.error.message||'Cloud response was not confirmed';
+    writeV3SaleQueue(rows);
+    if(op.status==='pending')break;
+    continue;
+   }
+   const index=rows.findIndex(x=>x.id===op.id);if(index>=0)rows.splice(index,1);
+   writeV3SaleQueue(rows);
+  }
+ });
+ return v3SaleQueuePromise;
+}
+
 let v3RetailSalesCache=[],v3HandsetSalesCache=[];
 function refreshV3PaymentSales(){
  const type=$('v3PaymentSaleType').value;
@@ -1263,16 +1303,17 @@ async function receiveRetailStock(){
  }catch(e){alert('Stock receipt failed: '+(e.message||e));}
 }
 async function sellRetailProduct(){
- if(!session||!cloudReady)return;
+ if(!session||!cloudReady){alert('Retail sales require a connected cloud session.');return;}
  const id=Number($('retailSaleProduct').value),qty=Number($('retailSaleQty').value),customer=$('retailCustomer').value.trim(),phone=$('retailPhone').value.trim(),paid=Number($('retailPaid').value||0),method=$('retailPayment').value,reference=$('retailPaymentRef').value.trim();
  if(!id||!Number.isFinite(qty)||qty<=0||!customer||!Number.isFinite(paid)||paid<0){alert('Select a product and enter a valid quantity, customer and amount paid.');return;}
  if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the transaction reference and customer phone.');return;}
- try{
-  const {data,error}=await supabaseClient.rpc('record_retail_sale',{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null});
-  if(error)throw error;
-  ['retailCustomer','retailPhone','retailPaymentRef'].forEach(k=>$(k).value='');$('retailPaid').value='0';$('retailSaleQty').value='1';
-  await renderRetail();alert('Retail sale completed. Sale record ID: '+data+'. Stock was deducted in the database.');
- }catch(e){alert('Retail sale was not completed: '+(e.message||e));}
+ const op={id:crypto.randomUUID(),type:'retail',rpc:'record_retail_sale_idempotent',clientOperationId:crypto.randomUUID(),args:{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+ const queue=readV3SaleQueue();queue.push(op);writeV3SaleQueue(queue);
+ ['retailCustomer','retailPhone','retailPaymentRef'].forEach(k=>$(k).value='');$('retailPaid').value='0';$('retailSaleQty').value='1';
+ await flushV3SaleQueue();
+ const remaining=readV3SaleQueue().find(x=>x.id===op.id);
+ if(!remaining){await renderRetail();alert('Retail sale confirmed. Stock was deducted once.');}
+ else{alert(remaining.status==='needs_attention'?'Sale was rejected by the database: '+remaining.lastError+' No sale was recorded.':'The sale request is safely saved on this device, but cloud confirmation is pending. Do not enter it again; it will retry using the same operation ID.');}
 }
 
 
@@ -1404,16 +1445,17 @@ async function registerPhoneDevice(){
  }catch(e){alert('Handset registration failed: '+(e.message||e));}
 }
 async function sellPhoneDevice(){
- if(!session||!cloudReady)return;
+ if(!session||!cloudReady){alert('Handset sales require a connected cloud session.');return;}
  const id=Number($('phoneSaleDevice').value),customer=$('phoneSaleCustomer').value.trim(),phone=$('phoneSalePhone').value.trim(),paid=Number($('phoneSalePaid').value||0),method=$('phoneSaleMethod').value,reference=$('phoneSaleRef').value.trim();
  if(!id||!customer||!Number.isFinite(paid)||paid<0){alert('Select an available handset, enter customer name and a valid payment amount.');return;}
  if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the reference and customer phone number.');return;}
- try{
-  const {data,error}=await supabaseClient.rpc('record_phone_sale',{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null});
-  if(error)throw error;
-  ['phoneSaleCustomer','phoneSalePhone','phoneSaleRef'].forEach(k=>$(k).value='');$('phoneSalePaid').value='0';
-  await renderPhones();alert('Handset sale completed. Sale record ID: '+data+'. The handset is now marked sold and cannot be sold again.');
- }catch(e){alert('Handset sale failed: '+(e.message||e));}
+ const op={id:crypto.randomUUID(),type:'handset',rpc:'record_phone_sale_idempotent',clientOperationId:crypto.randomUUID(),args:{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+ const queue=readV3SaleQueue();queue.push(op);writeV3SaleQueue(queue);
+ ['phoneSaleCustomer','phoneSalePhone','phoneSaleRef'].forEach(k=>$(k).value='');$('phoneSalePaid').value='0';
+ await flushV3SaleQueue();
+ const remaining=readV3SaleQueue().find(x=>x.id===op.id);
+ if(!remaining){await renderPhones();alert('Handset sale confirmed. The handset was marked sold once.');}
+ else{alert(remaining.status==='needs_attention'?'Handset sale was rejected by the database: '+remaining.lastError+' No sale was recorded.':'The handset sale request is safely saved on this device, but cloud confirmation is pending. Do not enter it again; it will retry using the same operation ID.');}
 }
 let retailPhoneCatalogue=[];let retailPhoneDevicesCache=[];
 // Initialize local records and restore an existing authenticated session.
