@@ -99,7 +99,7 @@ begin
  if auth.uid() is null then raise exception 'Authentication required'; end if;
  if p_status not in ('open','diagnosing','awaiting_parts','resolved','rejected') then raise exception 'Invalid case status'; end if;
  if coalesce(p_refund_amount,0)<0 then raise exception 'Refund amount cannot be negative'; end if;
- if p_status='resolved' and p_resolution not in ('restock','returned_to_customer','written_off') then
+ if p_status='resolved' and (p_resolution is null or p_resolution not in ('restock','returned_to_customer','written_off')) then
   raise exception 'Choose a valid resolution before closing the case';
  end if;
  if coalesce(p_refund_amount,0)>0 and p_status='resolved' then
