@@ -1136,7 +1136,8 @@ async function renderRetail(){
   await renderPhones();
   await renderV3Payments();
  }catch(e){
-  $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql in Supabase SQL Editor, then refresh. '+esc(e.message||e)+'</div>';
+  if(!navigator.onLine||!cloudReachable){cloudReachable=false;renderRetailOffline();renderPhonesOffline();return;}
+  $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply the V3 retail migrations, then refresh. '+esc(e.message||e)+'</div>';
   $('retailSalesTable').innerHTML='';
  }
 }
@@ -1480,7 +1481,8 @@ async function renderPhones(){
   $('phoneDevicesTable').innerHTML=devices.length?'<table><thead><tr><th>Inventory ID</th><th>Branch</th><th>Model</th><th>RAM / storage</th><th>Colour</th><th>IMEI 1</th><th>IMEI 2</th><th>Serial</th><th>Cost</th><th>Selling price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.ram_snapshot||'—')+' / '+esc(d.storage_snapshot||'—')+'</td><td>'+esc(d.colour_snapshot||'—')+'</td><td>'+esc(d.imei1)+'</td><td>'+esc(d.imei2||'—')+'</td><td>'+esc(d.serial_number||'—')+'</td><td>'+money(d.purchase_price)+'</td><td>'+money(d.selling_price)+'</td><td><span class="tag '+(d.stock_status==='in_stock'?'paid':d.stock_status==='sold'?'unpaid':'partial')+'">'+esc(d.stock_status)+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">No individual handsets registered yet.</div>';
   $('phoneSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Device</th><th>Branch</th><th>IMEI</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.brand)+' '+esc(s.model)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.imei1)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset sales yet.</div>';
  }catch(e){
-  $('phoneDevicesTable').innerHTML='<div class="note">Phone registry tables are not ready. Apply the V3 migration and refresh. '+esc(e.message||e)+'</div>';
+  if(!navigator.onLine||!cloudReachable){cloudReachable=false;renderPhonesOffline();return;}
+  $('phoneDevicesTable').innerHTML='<div class="note">Phone registry tables are not ready. Apply the V3 migrations and refresh. '+esc(e.message||e)+'</div>';
   $('phoneSalesTable').innerHTML='';
  }
 }
