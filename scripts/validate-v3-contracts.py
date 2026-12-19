@@ -85,6 +85,17 @@ for field, argument in [("reference_number", "p_reference_number"), ("notes", "p
     if len(re.findall(check, payment_sql, re.I)) < 3:
         fail(f"Payment retry validation does not compare {field} in every retry path")
 
+# Idempotent retries must not return another branch's sale/payment identifiers.
+for filename, table in [
+    ("202612190006_raysis_v3_retail_payment_ledger.sql", "v3_retail_payments"),
+    ("202612190007_raysis_v3_idempotent_sales.sql", "retail_sales"),
+    ("202612190007_raysis_v3_idempotent_sales.sql", "phone_sales"),
+]:
+    sql = migration_text[filename]
+    guard = r"v_role\s*<>\s*'ceo'\s+and\s+v_branch\s+is\s+distinct\s+from\s+v_existing\.branch_name"
+    if len(re.findall(guard, sql, re.I)) < 3:
+        fail(f"Idempotent retry paths for {table} do not all enforce branch scope")
+
 print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
 print("PASS: verification RPC signatures match migration definitions")
 print("PASS: verification index names match migration definitions")
