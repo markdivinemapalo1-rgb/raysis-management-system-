@@ -51,7 +51,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Verify source users cannot receive for destination and destination users cannot dispatch for source.
 - [ ] Verify transfer history is visible to both involved branches and CEO.
 
-## Idempotent retail and handset sale retries
+## V3 browser sale retry queue\n- [ ] Start a retail sale while online, interrupt the response after submission, then reconnect; confirm the queue retries with the same operation ID and the sale is created once.\n- [ ] Repeat for a handset sale; confirm the device is marked sold once.\n- [ ] Reload the browser while a sale is awaiting confirmation; sign in online and confirm the persisted queue resumes.\n- [ ] Confirm a definitive database rejection is shown as needing attention and is not automatically retried forever.\n- [ ] Confirm the app does not claim a new V3 sale can be started while offline; offline catalogue/device caching and stock reservation remain out of scope.\n\n## Idempotent retail and handset sale retries
 - [ ] Call record_retail_sale_idempotent with a new UUID; confirm exactly one sale and one stock deduction.
 - [ ] Retry the identical request with the same UUID; confirm the same sale ID is returned and stock is not deducted again.
 - [ ] Reuse the UUID with a different product, quantity, customer or payment details; expect rejection.
