@@ -4,11 +4,11 @@
 - Workflow: `.github/workflows/raysis-v3-autonomous.yml`
 - Agent instructions: `.github/codex/RAYSIS-V3-AUTONOMOUS-PROMPT.md`
 - Target branch: `raysis-v3-retail-electronics`
-- Agent: OpenAI Codex GitHub Action
 - Review branch: `codex/raysis-v3-autonomous`
-- Human approval remains required before merge, Supabase work, or deployment.
-- Required repository Actions secret: `OPENAI_API_KEY`. Do not store the key in this file or any repository file.
-- The workflow is committed on the V3 branch. GitHub scheduled workflows run only when the workflow file exists on the repository's default branch; until the workflow is deliberately installed on the default branch, use `workflow_dispatch` on the V3 branch to test it. Do not merge application code to main to activate scheduling.
+- The workflow file is present on the default branch for schedule evaluation and on the V3 branch for manual dispatch.
+- Codex execution is optional and requires a separately billed OpenAI API key. Do not ask the user to add billing unless they explicitly choose that route.
+- The current workflow has not been verified as executing a Codex development run. Regular ChatGPT-assisted GitHub development and static CI continue without this API setup.
+- Human approval remains required before merge, Supabase work, or production deployment.
 
 ## Master countdown
 **6/6 remaining.** Do not reduce until priority 1 is verified end-to-end.
@@ -20,17 +20,19 @@
 6. Commit and deploy the verified build, then test the live deployment.
 
 ## Last engineering checkpoint
-- Latest pre-automation application fix: `ebfb53a0a4bf340252cdd41ca8226557d2f67aaa` — guards the retail stock-cache refresh after its awaited request against account/branch changes.
-- Latest pre-automation staging test update: `3b1c5d3838fcc506ab599e7dfad0cd2da65c8d3e` — adds the delayed secondary stock-refresh session-switch test.
-- Static validation for the application fix completed successfully in GitHub Actions.
-- The test-plan commit's CI was still running at last inspection.
-- No Supabase migrations or database changes have been run. No production deployment or merge to main has occurred.
+- Latest V3 application commit: `b6f0fb00a7366edfc7c24837a217d368d94fae8a` — append-only queue writes prevent stale snapshots from overwriting same-operation state; sale/payment sync now re-reads the latest local queue before each status transition and only applies a response while that operation remains in the expected `sending` state.
+- Static contract validation was updated in `5ab63c003a9f859b71e837bbc9c8690dfc74315a`.
+- GitHub Actions run `50544194757` completed successfully, including service-worker syntax, V3 migration/verification contracts, and all inline application JavaScript syntax checks.
+- Earlier intermediate commits `ff4c121` and `b6f0fb0` failed the old static contract assertion because it expected the previous queue implementation; the validator was updated and the latest run passes.
+- This is static evidence only. Browser multi-tab, offline, and real Supabase staging tests remain outstanding.
+- No Supabase migrations or database changes have been run. No production deployment or merge of V3 application code to main has occurred.
 
-## Next engineering tasks for the agent
-1. Investigate same-operation stale queue state writes for both sale and payment queues without breaking legitimate manual retry transitions.
+## Next engineering tasks
+1. Add/execute a deterministic browser test for same-operation queue updates across tabs and account switches.
 2. Review retry/network failure paths and local stock reservation transitions.
-3. Continue session-boundary audit around asynchronous cache refreshes.
-4. Add static contract tests and staging acceptance cases; distinguish static evidence from live runtime/staging evidence.
+3. Audit all awaited V3 cache refreshes and account/branch session boundaries.
+4. Implement remaining approved product workflows: handset supplier intake, V3 payment-to-cashbook integration, historical opening-cost reconciliation.
+5. Prepare a non-production Supabase staging run only when the user supplies/approves a staging project and test accounts.
 
 ## Human prerequisites and limitations
 - Add `OPENAI_API_KEY` under repository Settings → Secrets and variables → Actions → New repository secret.
