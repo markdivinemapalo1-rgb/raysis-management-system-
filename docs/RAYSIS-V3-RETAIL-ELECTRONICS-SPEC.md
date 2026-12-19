@@ -27,11 +27,11 @@ Support chargers, cables, earphones, power banks, screen protectors, phone cover
 
 ## 5. Supplier purchasing
 
-Phase-2 database workflow includes a supplier directory, branch-specific purchase receipt header, supplier invoice/reference, purchase date, line items, quantity, unit cost, line totals and receiving user. The receive_retail_purchase RPC validates the supplier, branch, product ownership, quantities and costs, then writes purchase lines, increases stock and records purchase-linked movements in one database transaction. This intake currently covers quantity-based retail products only; handset intake remains individual device registration.
+Phase-2 database workflow includes a supplier directory, branch-specific purchase receipt header, supplier invoice/reference, purchase date, line items, quantity, unit cost, line totals and receiving user. The receive_retail_purchase RPC validates the supplier, branch, product ownership, quantities and costs, then writes purchase lines, updates weighted-average stock cost, increases stock and records purchase-linked movements in one database transaction. This intake currently covers quantity-based retail products only; handset intake remains individual device registration.
 
 ## 6. Retail sales
 
-Retail accessory sales validate stock server-side, record receipts and deduct quantities atomically. Handset sales select a specific physical device, capture its identity, record the sale and mark the device sold in one transaction. Integration with V2 customer, payment ledger, cashbook, deposit and partial-payment workflows remains pending.
+Retail accessory sales validate stock server-side, record receipts and deduct quantities atomically. Handset sales select a specific physical device, capture its identity, record the sale and mark the device sold in one transaction. Retail and handset sales snapshot cost of goods at sale time. A branch-level profit view reports revenue, cash collected, outstanding balance, cost of goods and gross profit. Integration with V2 customer, payment ledger, cashbook, deposit and partial-payment workflows remains pending.
 
 ## 7. Branch transfers
 
@@ -57,12 +57,14 @@ Implemented in development branch:
 - RLS policies and audit triggers for retail and handset data.
 - Supplier directory and transactional purchase receipts for quantity-based retail products.
 - Draft/dispatch/receive transfers for quantity-based products, with branch-scoped permissions and stock movements.
+- Weighted-average cost for new retail purchases, cost snapshots on retail and handset sales, and a branch-filtered gross-profit summary view.
 
 Not yet implemented or verified:
 - Multi-line purchase entry, handset purchasing and handset transfers.
 - Serialized handset supplier intake and branch transfers.
 - Returns, warranty and repairs.
-- Retail sales integration with V2 payment ledger/cashbook and consolidated profit reports.
+- Retail sales integration with V2 payment ledger/cashbook.
+- Reconciliation of historical inventory/sales with missing acquisition-cost data.
 - Offline queue/idempotent retry for V3 retail/handset writes.
 - Live Supabase migration execution, real-account branch-isolation tests, concurrency tests and production deployment.
 
