@@ -319,7 +319,7 @@ create trigger raysis_audit_phone_catalogue after insert or update or delete on 
 for each row execute function public.capture_raysis_audit();
 drop trigger if exists raysis_audit_phone_devices on public.phone_devices;
 create trigger raysis_audit_phone_devices after insert or update or delete on public.phone_devices
-for each row execute function public.capture_raysis_audit();
+for each row execute function public.capture_raysis_phone_device_audit();
 drop trigger if exists raysis_audit_phone_sales on public.phone_sales;
 create trigger raysis_audit_phone_sales after insert or update or delete on public.phone_sales
 for each row execute function public.capture_raysis_audit();
