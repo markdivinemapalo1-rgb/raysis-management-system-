@@ -41,19 +41,23 @@ Quantity-based transfers use a two-step dispatch/receipt process. A draft requir
 
 Maintain warranty provider/terms, start and end dates, customer and sale references, claim/repair notes, status and resolution. Returns and exchanges must use controlled workflows and audit records; they must not silently erase the original sale.
 
-## 9. Warranty, returns and repairs
+## 9. V3 payment ledger
+
+Migration 006 creates a separate V3 payment ledger for retail accessory and handset sales. Initial deposits are captured automatically when each sale is inserted; later payments use an authenticated, branch-checked RPC with a client operation ID, sale-row locking, outstanding-balance validation and duplicate-retry protection. The V3 ledger records payment method, reference, receiver and timestamp. It is not yet posted into the V2 print-job payment table or cashbook/finance reports.
+
+## 10. Warranty, returns and repairs
 
 Migration 005 adds handset service cases for customer returns, warranty claims and repairs. Each case links to the physical device and, where applicable, its original handset sale. Active cases prevent another open case on the same device. Device status changes are performed by controlled RPCs and audited. Return-case refund amounts are recorded for reference only; no payment or refund is posted to the V2 ledger. A previously sold handset cannot be restocked through a warranty/repair case.
 
-## 10. CEO reporting
+## 11. CEO reporting
 
 Provide consolidated and branch-filtered views for handset status, accessory quantities, low-stock alerts, stock valuation, retail revenue, gross profit, supplier purchases, transfers and warranty/return cases.
 
-## 11. Security, offline and data integrity
+## 12. Security, offline and data integrity
 
 Reuse existing authentication, profiles, RLS and audit patterns. Enforce stock and uniqueness constraints in the database. Use idempotent operation IDs for offline retry-safe writes. Test concurrent operations, branch isolation, backup/restore and V2 regression in staging. Never put service-role secrets in browser code. Production changes require backup, staging evidence and CEO sign-off.
 
-## 12. Current branch implementation status (19 December 2026)
+## 13. Current branch implementation status (19 December 2026)
 
 Implemented in development branch:
 - Branch-specific quantity retail catalogue, stock receipts and atomic retail sales.
@@ -63,11 +67,12 @@ Implemented in development branch:
 - Draft/dispatch/receive transfers for quantity-based products, with branch-scoped permissions and stock movements.
 - Serialized handset draft/dispatch/receive transfers with an in-transit state and identity preservation.
 - Returns, warranty and repair case records with controlled case resolution and handset status transitions.
+- V3 payment ledger for initial and additional retail/handset payments, with retry-safe operation IDs.
 - Weighted-average cost for new retail purchases, cost snapshots on retail and handset sales, and a branch-filtered gross-profit summary view.
 
 Not yet implemented or verified:
 - Multi-line purchase entry and serialized handset supplier intake.
-- Retail sales integration with V2 payment ledger/cashbook; service-case refund amounts are not yet posted to the ledger.
+- Posting V3 payment ledger transactions into V2 cashbook/finance reports; service-case refund amounts are not yet posted to the ledger.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
 - Offline queue/idempotent retry for V3 retail/handset writes.
 - Live Supabase migration execution, real-account branch-isolation tests, concurrency tests and production deployment.
