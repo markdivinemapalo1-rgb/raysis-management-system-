@@ -8,12 +8,14 @@ Raysis Printing House operations system for Mansa and Chinsali.
 - Retail sales with server-side stock validation and atomic stock deduction.
 - Two-stage branch transfers: dispatch reduces source stock; destination receipt adds stock.
 - Weighted-average purchase costing, cost snapshots at sale time, and branch gross-profit summaries.
+- Serialized handset transfers preserve each device's inventory code and IMEI, with an in-transit state and destination receipt.
+- Handset return, warranty and repair cases use controlled case resolution and audited stock-status transitions.
 - Supabase row-level security limits branch users to their assigned branch; CEO accounts can view both branches.
 - Retail products and retail sales remain separate from print-material stock and printing-job sales.
 
 ## Current implementation boundary
 
-The development branch contains online quantity-based retail inventory for accessories, a serialized handset register, supplier purchasing for quantity-based retail products, and controlled branch transfers for matching SKUs. Every physical phone has its own inventory record, IMEI/serial uniqueness checks and a database-controlled sale transition.
+The development branch contains online quantity-based retail inventory for accessories, a serialized handset register, supplier purchasing for quantity-based retail products, quantity-stock transfers, serialized handset transfers and after-sales case management. Every physical phone has its own inventory record, IMEI/serial uniqueness checks and database-controlled sale, transfer and service-case transitions.
 
 The purchasing/transfers database migration is supabase/migrations/202612190002_raysis_v3_purchasing_transfers.sql. Costing and gross-profit reporting are added by supabase/migrations/202612190003_raysis_v3_costing_profit_reports.sql. It depends on the first V3 migration and existing V2 profiles/audit infrastructure. Supplier purchase receipts and transfer movements are transactionally recorded. Transfer destination SKUs must already exist and be active in the receiving branch.
 
