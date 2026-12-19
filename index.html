@@ -319,7 +319,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field span3"><label>Payment reference</label><input id="phoneSaleRef"></div>
 </div><div class="actions"><button onclick="sellPhoneDevice()">Complete handset sale</button></div></div>
 <div class="panel"><h2>Transfer an individual handset</h2><div class="formgrid">
-<div class="field span2"><label>Available handset at source branch</label><select id="phoneTransferDevice"></select></div>
+<div class="field span2"><label>Available handset at source branch</label><select id="phoneTransferDevice" onchange="refreshPhoneTransferDestination()"></select></div>
 <div class="field"><label>Destination branch</label><select id="phoneTransferDestination"><option>Mansa</option><option>Chinsali</option></select></div>
 <div class="field span2"><label>Transfer reason / dispatch note</label><input id="phoneTransferReason" placeholder="Branch replenishment / request"></div>
 </div><div class="actions"><button onclick="createPhoneTransfer()">Create handset transfer</button></div><div id="phoneTransferTable" class="tablewrap"></div>
@@ -1214,6 +1214,13 @@ async function sellRetailProduct(){
 }
 
 
+function refreshPhoneTransferDestination(){
+ const id=Number($('phoneTransferDevice').value);
+ const device=retailPhoneDevicesCache.find(d=>Number(d.id)===id);
+ if(device){
+  $('phoneTransferDestination').value=device.current_branch==='Mansa'?'Chinsali':'Mansa';
+ }
+}
 async function createPhoneTransfer(){
  if(!session||!cloudReady)return;
  const device=Number($('phoneTransferDevice').value),destination=$('phoneTransferDestination').value,reason=$('phoneTransferReason').value.trim();
@@ -1254,9 +1261,11 @@ async function renderPhones(){
   $('phoneBranch').disabled=session.branch!=='All';
   const available=devices.filter(d=>d.stock_status==='in_stock');
   $('phoneSaleDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
+  retailPhoneDevicesCache=available;
   $('phoneTransferDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
   if(session.branch!=='All'){$('phoneTransferDestination').value=session.branch==='Mansa'?'Chinsali':'Mansa';$('phoneTransferDestination').disabled=true;}
   else $('phoneTransferDestination').disabled=false;
+  refreshPhoneTransferDestination();
   $('phoneTransferTable').innerHTML=transfers.length?'<table><thead><tr><th>Reference</th><th>Inventory</th><th>IMEI</th><th>Route</th><th>Status</th><th>Action</th></tr></thead><tbody>'+transfers.map(t=>{
    let action='';
    if(t.status==='draft'&&(session.branch==='All'||session.branch===t.source_branch))action='<button class="small" onclick="dispatchPhoneTransfer('+Number(t.id)+')">Dispatch</button>';
