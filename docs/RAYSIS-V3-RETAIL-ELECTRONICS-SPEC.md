@@ -1,6 +1,6 @@
 # Raysis V3 — Retail & Electronics Upgrade
 
-Status: Planning baseline on a separate development branch.
+Status: Design baseline; first online quantity-stock slice committed on the development branch. Full phone/electronics workflow remains incomplete.
 Base: `raysis-v2-combined-upgrade`
 Development branch: `raysis-v3-retail-electronics`
 
@@ -162,3 +162,23 @@ Respect existing CEO and branch-user authorization boundaries. Branch users must
 - [ ] CEO can view consolidated Mansa and Chinsali retail performance.
 - [ ] Production backup and restore procedure is verified.
 - [ ] CEO approval is recorded before production release.
+
+
+## 14. Current branch implementation status (19 December 2026)
+
+Implemented in the current development branch:
+- Online quantity-based product catalogue scoped to Mansa and Chinsali.
+- Retail stock receipt and movement records.
+- Atomic quantity-based retail sale and stock deduction using database RPCs.
+- RLS policies and audit triggers for the new retail tables.
+- Reorder-level indicators in the retail catalogue.
+
+Not yet implemented or verified:
+- Serialized handset registry, IMEI/serial uniqueness and phone-specific sales.
+- Supplier purchase orders and cost/valuation workflows.
+- Controlled branch transfers, returns, warranty and repairs.
+- Retail sales integration with the V2 payment ledger/cashbook and consolidated profit reports.
+- Offline queue/idempotent retry for retail operations.
+- Live Supabase migration execution, real-account branch-isolation tests, concurrency tests and production deployment.
+
+This status is deliberately conservative. Do not mark the V3 release acceptance checklist complete until each item is tested against a staging Supabase project and approved for production.
