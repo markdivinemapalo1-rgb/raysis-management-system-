@@ -989,6 +989,64 @@ async function loadStaffUsers(){
  }catch(e){$('usersTable').textContent='User administration unavailable: '+(e.message||e)+'. Deploy the CEO Edge Function first.';}
 }
 
+
+function clearRetailProduct(){['retailSku','retailName','retailCategory','retailPrice'].forEach(id=>$(id).value='');$('retailReorder').value='2';}
+async function renderRetail(){
+ if(!session||!supabaseClient||!cloudReady)return;
+ $('retailProductsTable').textContent='Loading catalogue…';
+ try{
+  const [pr,sr]=await Promise.all([
+   supabaseClient.from('retail_products').select('*').order('product_name'),
+   supabaseClient.from('retail_sales').select('*').order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(pr.error)throw pr.error;if(sr.error)throw sr.error;
+  retailProducts=pr.data||[];
+  if(session.branch!=='All')$('retailBranch').value=session.branch;
+  $('retailBranch').disabled=session.branch!=='All';
+  const opts=retailProducts.filter(p=>p.active).map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' — '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+' available)</option>').join('');
+  $('retailReceiveProduct').innerHTML=opts||'<option value="">No active products</option>';
+  $('retailSaleProduct').innerHTML=opts||'<option value="">No active products</option>';
+  $('retailCount').textContent=retailProducts.length+' product(s)';
+  $('retailProductsTable').innerHTML=retailProducts.length?'<table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Category</th><th>Price</th><th>In stock</th><th>Reorder at</th><th>Status</th></tr></thead><tbody>'+retailProducts.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+esc(p.category||'General')+'</td><td>'+money(p.selling_price)+'</td><td><b>'+Number(p.quantity_on_hand)+'</b></td><td>'+Number(p.reorder_level)+'</td><td>'+(p.active?(Number(p.quantity_on_hand)<=Number(p.reorder_level)?'<span class="tag partial">Reorder</span>':'<span class="tag paid">Active</span>'):'<span class="tag unpaid">Inactive</span>')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail products yet. Add the first product above.</div>';
+  const sales=sr.data||[];
+  $('retailSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Branch</th><th>Product</th><th>Qty</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.product_name)+'</td><td>'+Number(s.quantity)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail sales recorded yet.</div>';
+ }catch(e){
+  $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql in Supabase SQL Editor, then refresh. '+esc(e.message||e)+'</div>';
+  $('retailSalesTable').innerHTML='';
+ }
+}
+async function saveRetailProduct(){
+ if(!session||!cloudReady){alert('Sign in with an active cloud connection first.');return;}
+ const branch=$('retailBranch').value,sku=$('retailSku').value.trim(),name=$('retailName').value.trim(),category=$('retailCategory').value.trim()||'General',price=Number($('retailPrice').value),reorder=Number($('retailReorder').value||0);
+ if(!sku||!name||!Number.isFinite(price)||price<0||!Number.isFinite(reorder)||reorder<0){alert('Enter a SKU, product name, valid price and reorder quantity.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only add products to your permitted branch.');return;}
+ try{
+  const {error}=await supabaseClient.from('retail_products').insert({branch_name:branch,sku,product_name:name,category,selling_price:price,reorder_level:reorder,created_by:session.userId});
+  if(error)throw error;clearRetailProduct();await renderRetail();alert('Product saved to '+branch+' catalogue.');
+ }catch(e){alert('Product could not be saved: '+(e.message||e));}
+}
+async function receiveRetailStock(){
+ if(!session||!cloudReady)return;
+ const id=Number($('retailReceiveProduct').value),qty=Number($('retailReceiveQty').value),reason=$('retailReceiveReason').value.trim()||'Stock received';
+ if(!id||!Number.isFinite(qty)||qty<=0){alert('Select a product and enter a quantity greater than zero.');return;}
+ try{
+  const {error}=await supabaseClient.rpc('receive_retail_stock',{p_product_id:id,p_quantity:qty,p_reason:reason});
+  if(error)throw error;$('retailReceiveQty').value='';$('retailReceiveReason').value='';await renderRetail();alert('Retail stock receipt recorded.');
+ }catch(e){alert('Stock receipt failed: '+(e.message||e));}
+}
+async function sellRetailProduct(){
+ if(!session||!cloudReady)return;
+ const id=Number($('retailSaleProduct').value),qty=Number($('retailSaleQty').value),customer=$('retailCustomer').value.trim(),phone=$('retailPhone').value.trim(),paid=Number($('retailPaid').value||0),method=$('retailPayment').value,reference=$('retailPaymentRef').value.trim();
+ if(!id||!Number.isFinite(qty)||qty<=0||!customer||!Number.isFinite(paid)||paid<0){alert('Select a product and enter a valid quantity, customer and amount paid.');return;}
+ if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the transaction reference and customer phone.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('record_retail_sale',{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null});
+  if(error)throw error;
+  ['retailCustomer','retailPhone','retailPaymentRef'].forEach(k=>$(k).value='');$('retailPaid').value='0';$('retailSaleQty').value='1';
+  await renderRetail();alert('Retail sale completed. Sale record ID: '+data+'. Stock was deducted in the database.');
+ }catch(e){alert('Retail sale was not completed: '+(e.message||e));}
+}
+
 // Initialize local records and restore an existing authenticated session.
 loadLocal();
 restoreSession();
