@@ -30,10 +30,11 @@ Not yet complete: handset supplier purchase intake automation, reconciliation of
 5. Apply supabase/migrations/202612190004_raysis_v3_handset_transfers.sql.
 6. Apply supabase/migrations/202612190005_raysis_v3_handset_after_sales.sql.
 7. Apply supabase/migrations/202612190006_raysis_v3_retail_payment_ledger.sql.
-8. Apply supabase/migrations/202612190007_raysis_v3_idempotent_sales.sql.\n9. Run docs/V3-POST-MIGRATION-VERIFICATION.sql and confirm supplier, purchase, purchase-line and transfer tables exist with RLS enabled; confirm RPC grants and the security-invoker profit view.
-9. Deploy the updated index.html, manifest.webmanifest, and sw.js from branch raysis-v3-retail-electronics.
-10. Sign in as CEO and verify both branches; then sign in with one test user per branch and verify cross-branch access is denied.
-11. Test purchasing, transfer dispatch/receipt, retail sales, insufficient-stock rejection, and audit/backup procedures before operational use.
+8. Apply supabase/migrations/202612190007_raysis_v3_idempotent_sales.sql.
+9. Run docs/V3-POST-MIGRATION-VERIFICATION.sql and confirm supplier, purchase, purchase-line and transfer tables exist with RLS enabled; confirm RPC grants and the security-invoker profit view.
+10. Deploy the updated index.html, manifest.webmanifest, and sw.js from branch raysis-v3-retail-electronics.
+11. Sign in as CEO and verify both branches; then sign in with one test user per branch and verify cross-branch access is denied.
+12. Test purchasing, transfer dispatch/receipt, retail sales, insufficient-stock rejection, and audit/backup procedures before operational use.
 
 ## Important
 Do not use V3 for live retail transactions until the migrations and branch-access tests have passed. These additive migrations do not intentionally modify or delete V2 sales, quotations, payments or print-material stock records.
