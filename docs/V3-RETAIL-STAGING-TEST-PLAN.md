@@ -148,6 +148,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Confirm restock returns an eligible device to in_stock; release-to-customer restores sold status for a previously sold device; write-off marks it written_off.
 - [ ] Confirm a sold warranty/repair handset cannot be restocked as store inventory.
 - [ ] Confirm refund amount is recorded only as case information and is not mistaken for an actual payment/refund posting.
+- [ ] Attempt to record a refund on a warranty/repair case or an unresolved/rejected return; expect rejection.
 - [ ] Confirm all case and device status changes create audit entries.
 - [ ] Confirm branch users cannot open or update cases for another branch.
 
