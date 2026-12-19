@@ -58,7 +58,7 @@ begin
  if nullif(trim(p_customer_name),'') is null then raise exception 'Customer name is required'; end if;
  if nullif(trim(p_issue_description),'') is null then raise exception 'Describe the return or fault'; end if;
  if p_warranty_start is not null and p_warranty_end is not null and p_warranty_end<p_warranty_start then raise exception 'Warranty end date cannot be before start date'; end if;
- if p_case_type='warranty' and (p_warranty_end is null or p_warranty_end<current_date) then raise exception 'A valid, unexpired warranty end date is required for a warranty claim'; end if;
+ if p_case_type='warranty' and (p_warranty_start is null or p_warranty_start>current_date or p_warranty_end is null or p_warranty_end<current_date) then raise exception 'A valid warranty start date and an unexpired warranty end date are required for a warranty claim'; end if;
  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
  if v_role is null then raise exception 'Raysis profile not found'; end if;
  select * into v_device from public.phone_devices where id=p_device_id for update;
