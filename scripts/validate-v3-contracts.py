@@ -81,7 +81,7 @@ for rpc in required_rpcs:
 # Payment retries must compare the complete client payload, not only amount/method.
 payment_sql = migration_text["202612190006_raysis_v3_retail_payment_ledger.sql"]
 for field, argument in [("reference_number", "p_reference_number"), ("notes", "p_notes")]:
-    check = rf"v_existing\\.{field}\\s+is\\s+distinct\\s+from\\s+nullif\\(trim\\({argument}\\)"
+    check = rf"v_existing\.{field}\s+is\s+distinct\s+from\s+nullif\(trim\({argument}\)"
     if len(re.findall(check, payment_sql, re.I)) < 2:
         fail(f"Payment retry validation does not compare {field} in every retry path")
 
