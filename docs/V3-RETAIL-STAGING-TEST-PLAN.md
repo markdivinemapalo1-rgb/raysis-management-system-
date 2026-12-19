@@ -81,6 +81,9 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Repeat the in-flight enqueue test for the payment queue; confirm a newly added payment operation is not lost when an earlier payment sync completes.
 - [ ] Remove one needs-attention queue item while another tab adds a new item; confirm removal affects only the selected operation and preserves the new item.
 - [ ] Switch accounts or branches while a queue request is in flight; confirm the response updates only its matching operation ID and does not overwrite other queued operations.
+- [ ] Switch accounts or branches while a sale RPC is in flight; confirm the old session's response does not update queue status or refresh the newly signed-in user's cache.
+- [ ] Repeat the account/branch-switch test while an additional payment RPC is in flight; confirm the payment remains safely retryable under its original account with the same operation UUID.
+
 
 
 ## Offline-first V3 retail and handset sales
