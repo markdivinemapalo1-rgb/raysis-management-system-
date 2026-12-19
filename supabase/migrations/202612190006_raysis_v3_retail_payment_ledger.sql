@@ -81,6 +81,9 @@ begin
  if p_client_operation_id is null then raise exception 'Client operation ID is required'; end if;
  v_method:=nullif(trim(p_payment_method),'');
  if v_method is null then raise exception 'Payment method is required'; end if;
+ if v_method='Airtel Money' and nullif(trim(p_reference_number),'') is null then
+  raise exception 'Airtel Money requires a transaction reference';
+ end if;
  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
  if v_role is null then raise exception 'Raysis profile not found'; end if;
 
