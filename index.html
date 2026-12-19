@@ -194,7 +194,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
   <div class="kpi"><div class="label">Jobs / transactions</div><div class="value" id="reportJobs">0</div></div>
 </div>
 <div class="panel">
-  <div class="panel-head"><h2>Unified branch financial comparison</h2><span class="muted">Printing, retail and handsets</span></div>
+  <div class="panel-head"><h2>Unified branch financial comparison</h2><div class="actions" style="margin:0"><span class="muted">Printing, retail and handsets</span><button class="small secondary" onclick="downloadPerformanceCSV()">Export report CSV</button></div></div>
   <div id="branchPerformanceTable" class="tablewrap"></div>
 </div>
 <div class="note">Reporting basis: printing collections use the amount currently recorded as paid on print sales in the selected sale period. V3 collections use actual ledger payment dates in the selected period, including deposits and later payments on older V3 sales. V3 outstanding is the current balance on V3 sales created in the selected period.</div>
@@ -771,6 +771,27 @@ async function saveSale(){const total=Number($('saleTotal').value),paid=Number($
 function clearSale(){['saleReceipt','saleCustomer','salePhone','saleProduct','saleTotal','saleNotes','saleMaterial','saleMetres','salePaymentReference'].forEach(id=>$(id).value='');$('salePaid').value='0';$('saleDate').value=today()}
 function renderSales(){$('salesTable').innerHTML=salesRows(visibleSales().slice(0,30))}
 
+function downloadPerformanceCSV(){
+ if(!session)return;
+ const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+ const lines=[];
+ lines.push([quote('Raysis Branch Performance Report')].join(','));
+ lines.push([quote('Period'),quote($('reportPeriod').selectedOptions[0]?.textContent||''),quote($('reportRange').textContent||'')].join(','));
+ lines.push([]);
+ lines.push([quote('Metric'),quote('Value')].join(','));
+ [['Recorded sales',$('reportSales').textContent],['Money collected',$('reportCollected').textContent],['Outstanding balance',$('reportOutstanding').textContent],['Jobs / transactions',$('reportJobs').textContent]].forEach(row=>lines.push(row.map(quote).join(',')));
+ const sections=[['Branch financial comparison','branchPerformanceTable'],['V3 cash collections by payment method','v3CollectionBreakdown'],['Material consumption','periodMaterialUsage']];
+ sections.forEach(([heading,id])=>{
+  lines.push([]);lines.push([quote(heading)]);
+  const table=$(id)?.querySelector('table');
+  if(!table){lines.push([quote('No data available')]);return;}
+  table.querySelectorAll('tr').forEach(tr=>lines.push(Array.from(tr.cells).map(cell=>quote(cell.innerText.trim())).join(',')));
+ });
+ const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Raysis_Branch_Performance_'+( $('reportDate').value||today())+'.csv';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function reportBounds(period,refDate){
   const d=new Date(refDate+'T12:00:00');let start=new Date(d),end=new Date(d);
   if(period==='daily'){start.setHours(0,0,0,0);end.setHours(23,59,59,999)}
