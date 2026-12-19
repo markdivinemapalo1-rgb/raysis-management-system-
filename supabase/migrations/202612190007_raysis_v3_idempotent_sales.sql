@@ -65,6 +65,19 @@ begin
   select * into v_product from public.retail_products where id=p_product_id and active=true for update;
   if not found then raise exception 'Active product not found'; end if;
   if v_role<>'ceo' and v_branch is distinct from v_product.branch_name then raise exception 'Branch access denied'; end if;
+  -- Recheck after the product row lock: a concurrent retry may have committed while this request waited.
+  select * into v_existing from public.retail_sales where client_operation_id=p_client_operation_id;
+  if found then
+    if v_existing.product_id<>p_product_id or v_existing.quantity<>p_quantity
+       or v_existing.customer_name<>trim(p_customer_name)
+       or v_existing.customer_phone is distinct from v_phone
+       or v_existing.amount_paid<>coalesce(p_amount_paid,0)
+       or v_existing.payment_method is distinct from v_method
+       or v_existing.payment_reference is distinct from v_reference then
+      raise exception 'Client operation ID already belongs to a different retail sale';
+    end if;
+    return v_existing.id;
+  end if;
   if v_product.quantity_on_hand<p_quantity then raise exception 'Insufficient stock'; end if;
   v_total:=round(v_product.selling_price*p_quantity,2);
   if coalesce(p_amount_paid,0)>v_total then raise exception 'Invalid amount paid'; end if;
@@ -150,6 +163,18 @@ begin
   select * into v_device from public.phone_devices where id=p_device_id for update;
   if not found then raise exception 'Phone device not found'; end if;
   if v_role<>'ceo' and v_branch is distinct from v_device.current_branch then raise exception 'Branch access denied'; end if;
+  -- Recheck after the device row lock so an in-flight duplicate returns the committed sale.
+  select * into v_existing from public.phone_sales where client_operation_id=p_client_operation_id;
+  if found then
+    if v_existing.device_id<>p_device_id or v_existing.customer_name<>trim(p_customer_name)
+       or v_existing.customer_phone is distinct from v_phone
+       or v_existing.amount_paid<>coalesce(p_amount_paid,0)
+       or v_existing.payment_method is distinct from v_method
+       or v_existing.payment_reference is distinct from v_reference then
+      raise exception 'Client operation ID already belongs to a different handset sale';
+    end if;
+    return v_existing.id;
+  end if;
   if v_device.stock_status<>'in_stock' then raise exception 'This handset is not available for sale'; end if;
   if coalesce(p_amount_paid,0)>v_device.selling_price then raise exception 'Invalid amount paid'; end if;
   if v_method='Airtel Money' and (v_reference is null or v_phone is null) then
