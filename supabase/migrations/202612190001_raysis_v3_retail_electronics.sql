@@ -294,6 +294,26 @@ begin
  return v_sale_id;
 end $;
 
+create or replace function public.capture_raysis_phone_device_audit()
+returns trigger language plpgsql security definer set search_path=public
+as $
+declare v_old jsonb; v_new jsonb; v_branch text; v_id text;
+begin
+ if TG_OP='DELETE' then
+  v_old:=to_jsonb(OLD); v_branch:=coalesce(v_old->>'current_branch',v_old->>'receiving_branch'); v_id:=v_old->>'inventory_code';
+ elsif TG_OP='UPDATE' then
+  v_old:=to_jsonb(OLD); v_new:=to_jsonb(NEW);
+  v_branch:=coalesce(v_new->>'current_branch',v_new->>'receiving_branch',v_old->>'current_branch',v_old->>'receiving_branch');
+  v_id:=coalesce(v_new->>'inventory_code',v_old->>'inventory_code');
+ else
+  v_new:=to_jsonb(NEW); v_branch:=coalesce(v_new->>'current_branch',v_new->>'receiving_branch'); v_id:=v_new->>'inventory_code';
+ end if;
+ insert into public.audit_logs(actor_id,branch_name,table_name,record_id,action,old_data,new_data)
+ values(auth.uid(),v_branch,TG_TABLE_NAME,v_id,TG_OP,v_old,v_new);
+ if TG_OP='DELETE' then return OLD; else return NEW; end if;
+end;
+$;
+
 drop trigger if exists raysis_audit_phone_catalogue on public.phone_catalogue;
 create trigger raysis_audit_phone_catalogue after insert or update or delete on public.phone_catalogue
 for each row execute function public.capture_raysis_audit();
