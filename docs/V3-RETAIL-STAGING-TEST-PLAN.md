@@ -4,13 +4,13 @@ Do not run these tests against live business data. Use a staging Supabase projec
 
 ## Database migration
 - [ ] Confirm the V2 combined-upgrade migration is applied and public.capture_raysis_audit() exists.
-- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql, then 202612190003_raysis_v3_costing_profit_reports.sql, then 202612190004_raysis_v3_handset_transfers.sql, then 202612190005_raysis_v3_handset_after_sales.sql, then 202612190006_raysis_v3_retail_payment_ledger.sql.
+- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql, then 202612190003_raysis_v3_costing_profit_reports.sql, then 202612190004_raysis_v3_handset_transfers.sql, then 202612190005_raysis_v3_handset_after_sales.sql, then 202612190006_raysis_v3_retail_payment_ledger.sql, then 202612190007_raysis_v3_idempotent_sales.sql.
 - [ ] Confirm the V3 retail, handset, supplier, purchase, purchase-line, transfer and handset after-sales tables exist.
 - [ ] Confirm RLS is enabled on all V3 tables.
 - [ ] Confirm retail, handset, purchase and transfer RPCs are executable by authenticated users but not anon.
 - [ ] Confirm the v3_retail_profit_by_branch view is security-invoker and readable by authenticated users only.
 - [ ] Confirm handset transfer, after-sales and V3 payment RPCs are authenticated-only.
-- [ ] Confirm initial payment triggers exist on retail_sales and phone_sales.
+- [ ] Confirm initial payment triggers exist on retail_sales and phone_sales.\n- [ ] Confirm retail_sales and phone_sales have unique client_operation_id indexes and the idempotent sale RPCs are authenticated-only.
 - [ ] Confirm no service-role key is present in browser files.
 
 ## Access isolation
@@ -50,7 +50,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Verify source users cannot receive for destination and destination users cannot dispatch for source.
 - [ ] Verify transfer history is visible to both involved branches and CEO.
 
-## V3 retail and handset payment ledger
+## Idempotent retail and handset sale retries\n- [ ] Call record_retail_sale_idempotent with a new UUID; confirm exactly one sale and one stock deduction.\n- [ ] Retry the identical request with the same UUID; confirm the same sale ID is returned and stock is not deducted again.\n- [ ] Reuse the UUID with a different product, quantity, customer or payment details; expect rejection.\n- [ ] Repeat the same checks for record_phone_sale_idempotent; confirm the handset is sold only once.\n- [ ] Simulate a response timeout after the server commits, then retry with the original UUID; confirm the original sale ID is returned.\n\n## V3 retail and handset payment ledger
 - [ ] Create a retail sale with an initial deposit and confirm one initial payment ledger row is created.
 - [ ] Create a handset sale with an initial deposit and confirm one initial payment ledger row is created.
 - [ ] Record an additional payment against a retail sale and confirm amount_paid and outstanding balance update together.
@@ -115,4 +115,4 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] CEO signs off on the staging evidence before production deployment.
 
 ## Known V3 gaps
-Handset supplier intake automation, V3 payment ledger posting into V2 cashbook/finance reports and offline retry for V3 retail/handset writes are not yet implemented. Refund case amounts are recorded only for reference, not posted as financial transactions. Gross-profit reporting is implemented from recorded purchase costs; historical stock/sales without cost records still need opening-cost reconciliation. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
+Handset supplier intake automation, V3 payment ledger posting into V2 cashbook/finance reports and browser-side offline retry for V3 retail/handset writes is not yet implemented. Migration 007 adds database idempotency support, but the UI has not yet been connected to a durable V3 queue. Refund case amounts are recorded only for reference, not posted as financial transactions. Gross-profit reporting is implemented from recorded purchase costs; historical stock/sales without cost records still need opening-cost reconciliation. Browser UI is available for supplier creation, single-line purchase receipts, purchase history and draft/dispatch/receive quantity transfers. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the first V3 slices as a complete retail accounting system.
