@@ -102,12 +102,22 @@ begin
  if p_status='resolved' and p_resolution not in ('restock','returned_to_customer','written_off') then
   raise exception 'Choose a valid resolution before closing the case';
  end if;
+ if coalesce(p_refund_amount,0)>0 and p_status='resolved' then
+  -- Amount is a record only; actual refund payment is handled by the accounting workflow.
+  null;
+ end if;
  select role,branch_name into v_role,v_branch from public.profiles where id=auth.uid();
  if v_role is null then raise exception 'Raysis profile not found'; end if;
  select * into v_case from public.phone_service_cases where id=p_case_id for update;
  if not found then raise exception 'Service case not found'; end if;
  if v_role<>'ceo' and v_branch<>v_case.branch_name then raise exception 'Branch access denied'; end if;
  if v_case.status in ('resolved','rejected') then raise exception 'Closed service cases cannot be changed'; end if;
+ if p_status='resolved' and v_case.was_sold and p_resolution='restock' and v_case.case_type<>'return' then
+  raise exception 'A sold handset under warranty/repair must be released to the customer or written off, not restocked';
+ end if;
+ if p_status='resolved' and v_case.case_type<>'return' and coalesce(p_refund_amount,0)>0 then
+  raise exception 'Refund amounts can only be recorded on a return case';
+ end if;
  select * into v_device from public.phone_devices where id=v_case.device_id for update;
  if not found then raise exception 'Linked handset no longer exists'; end if;
  if p_status in ('resolved','rejected') then
