@@ -1213,13 +1213,13 @@ function dismissV3SaleOperation(id){
  if(!confirm('Remove this rejected local sale attempt? The server did not confirm it as a sale. You can correct the issue and enter a new sale.'))return;
  writeV3SaleQueue(rows.filter(x=>x.id!==id));
 }
-async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId)return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
+async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
 async function flushV3SaleQueue(){
  if(!cloudReady||!supabaseClient||!session)return;
  v3SaleQueuePromise=v3SaleQueuePromise.catch(()=>{}).then(async()=>{
   const rows=readV3SaleQueue();
   for(const op of rows){
-   if(op.userId!==session.userId||!['pending','sending'].includes(op.status))continue;
+   if(!session||op.userId!==session.userId||(session.branch!=='All'&&op.branch!==session.branch)||!['pending','sending'].includes(op.status))continue;
    op.status='sending';writeV3SaleQueue(rows);
    let response;
    try{response=await supabaseClient.rpc(op.rpc,{...op.args,p_client_operation_id:op.clientOperationId});}
@@ -1294,7 +1294,7 @@ function dismissV3Payment(id){
 }
 async function retryV3Payment(id){
  const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
- if(!op||op.userId!==session?.userId)return;
+ if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;
  op.status='pending';op.lastError='';writeV3PaymentQueue(q);await flushV3PaymentQueue();
 }
 async function flushV3PaymentQueue(){
@@ -1303,7 +1303,7 @@ async function flushV3PaymentQueue(){
  window.v3PaymentQueuePromise=window.v3PaymentQueuePromise.catch(()=>{}).then(async()=>{
   const q=readV3PaymentQueue();
   for(const op of q){
-   if(op.userId!==session.userId||!['pending','sending'].includes(op.status))continue;
+   if(!session||op.userId!==session.userId||(session.branch!=='All'&&op.branch!==session.branch)||!['pending','sending'].includes(op.status))continue;
    op.status='sending';writeV3PaymentQueue(q);
    let result;
    try{result=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:op.saleType,p_sale_id:op.saleId,p_amount:op.amount,p_payment_method:op.method,p_client_operation_id:op.clientOperationId,p_reference_number:op.reference||null,p_notes:op.notes||null});}
@@ -1317,21 +1317,27 @@ async function flushV3PaymentQueue(){
  });
  return window.v3PaymentQueuePromise;
 }
+let v3PaymentSubmitting=false;
 async function recordV3Payment(){
+ if(v3PaymentSubmitting){alert('A payment is already being saved. Wait for its confirmation before starting another.');return;}
  if(!session){alert('Sign in before recording a payment.');return;}
  const type=$('v3PaymentSaleType').value,sale=Number($('v3PaymentSale').value),amount=Number($('v3PaymentAmount').value),method=$('v3PaymentMethod').value,reference=$('v3PaymentReference').value.trim(),notes=$('v3PaymentNotes').value.trim();
  if(!sale||!Number.isFinite(amount)||amount<=0){alert('Select a sale and enter an amount greater than zero.');return;}
  if(method==='Airtel Money'&&!reference){alert('Enter the Airtel Money transaction reference.');return;}
  const saleRow=(type==='retail'?v3RetailSalesCache:v3HandsetSalesCache).find(x=>Number(x.id)===sale);
  if(!saleRow){alert('Refresh the sales list before recording this payment.');return;}
- const op={id:crypto.randomUUID(),userId:session.userId,branch:saleRow.branch_name,saleType:type,saleId:sale,amount,method,reference,notes,clientOperationId:crypto.randomUUID(),status:'pending',createdAt:new Date().toISOString(),lastError:''};
- const q=readV3PaymentQueue();q.push(op);writeV3PaymentQueue(q);
- $('v3PaymentAmount').value='';$('v3PaymentReference').value='';$('v3PaymentNotes').value='';
- if(cloudReady)await flushV3PaymentQueue();
- const current=readV3PaymentQueue().find(x=>x.id===op.id);
- if(current?.status==='confirmed'){await renderRetail();await renderV3Payments();alert('Payment recorded and confirmed. Ledger entry ID: '+current.paymentId);}
- else if(current?.status==='needs_attention')alert('Payment needs review: '+current.lastError);
- else alert('Payment attempt saved on this device. Do not enter it again; it will retry with the same operation ID when the cloud connection is available.');
+ if(session.branch!=='All'&&saleRow.branch_name!==session.branch){alert('This sale is outside your active branch. Refresh the sales list and try again.');return;}
+ v3PaymentSubmitting=true;
+ try{
+  const op={id:crypto.randomUUID(),userId:session.userId,branch:saleRow.branch_name,saleType:type,saleId:sale,amount,method,reference,notes,clientOperationId:crypto.randomUUID(),status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const q=readV3PaymentQueue();q.push(op);writeV3PaymentQueue(q);
+  $('v3PaymentAmount').value='';$('v3PaymentReference').value='';$('v3PaymentNotes').value='';
+  if(cloudReady)await flushV3PaymentQueue();
+  const current=readV3PaymentQueue().find(x=>x.id===op.id);
+  if(current?.status==='confirmed'){await renderRetail();await renderV3Payments();alert('Payment recorded and confirmed. Ledger entry ID: '+current.paymentId);}
+  else if(current?.status==='needs_attention')alert('Payment needs review: '+current.lastError);
+  else alert('Payment attempt saved on this device. Do not enter it again; it will retry with the same operation ID when the cloud connection is available.');
+ }finally{v3PaymentSubmitting=false;}
 }
 async function renderRetailProfit(){
  const box=$('retailProfitTable');
