@@ -12,7 +12,7 @@ where n.nspname='public'
     'retail_products','retail_stock_movements','retail_sales',
     'phone_catalogue','phone_devices','phone_sales',
     'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers',
-    'phone_transfers','phone_service_cases'
+    'phone_transfers','phone_service_cases','v3_retail_payments'
   )
 order by c.relname;
 
@@ -29,7 +29,8 @@ where n.nspname='public'
     'receive_retail_purchase','create_retail_transfer',
     'dispatch_retail_transfer','receive_retail_transfer',
     'create_phone_transfer','dispatch_phone_transfer','receive_phone_transfer',
-    'open_phone_service_case','update_phone_service_case'
+    'open_phone_service_case','update_phone_service_case',
+    'v3_record_additional_retail_payment'
   )
 order by p.proname;
 
@@ -39,7 +40,7 @@ select c.relname as view_name,
        pg_get_viewdef(c.oid,true) as view_definition
 from pg_class c
 join pg_namespace n on n.oid=c.relnamespace
-where n.nspname='public' and c.relname='v3_retail_profit_by_branch'
+where n.nspname='public' and c.relname in ('v3_retail_profit_by_branch','v3_retail_payment_summary')
   and c.relkind='v';
 
 -- 4) Critical constraints and indexes.
@@ -62,7 +63,7 @@ where schemaname='public'
     'retail_products','retail_stock_movements','retail_sales',
     'phone_catalogue','phone_devices','phone_sales',
     'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers',
-    'phone_transfers','phone_service_cases'
+    'phone_transfers','phone_service_cases','v3_retail_payments'
   )
 order by tablename,policyname;
 
