@@ -24,7 +24,7 @@ Not yet complete: handset supplier purchase intake automation, handset transfers
 2. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql.
 3. Apply supabase/migrations/202612190002_raysis_v3_purchasing_transfers.sql.
 4. Apply supabase/migrations/202612190003_raysis_v3_costing_profit_reports.sql.
-5. Confirm supplier, purchase, purchase-line and transfer tables exist with RLS enabled; confirm RPC grants and the security-invoker profit view.
+5. Run docs/V3-POST-MIGRATION-VERIFICATION.sql and confirm supplier, purchase, purchase-line and transfer tables exist with RLS enabled; confirm RPC grants and the security-invoker profit view.
 6. Deploy the updated index.html, manifest.webmanifest, and sw.js from branch raysis-v3-retail-electronics.
 7. Sign in as CEO and verify both branches; then sign in with one test user per branch and verify cross-branch access is denied.
 8. Test purchasing, transfer dispatch/receipt, retail sales, insufficient-stock rejection, and audit/backup procedures before operational use.
