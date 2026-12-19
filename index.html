@@ -1377,7 +1377,7 @@ async function sellRetailProduct(){
  const total=Number(product.selling_price)*qty;if(paid>total){alert('Amount paid cannot exceed the sale total.');return;}
  v3SaleSubmitting=true;
  try{
-  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:product.branch_name,type:'retail',rpc:'record_retail_sale_idempotent',args:{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},meta:{receipt:'RYS-OFF-'+Date.now(),productName:product.product_name,sku:product.sku,unitPrice:Number(product.selling_price),total,quantity:qty,customer,phone,branch:product.branch_name},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:product.branch_name,type:'retail',rpc:'record_retail_sale_idempotent',args:{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null,p_expected_unit_price:Number(product.selling_price)},meta:{receipt:'RYS-OFF-'+Date.now(),productName:product.product_name,sku:product.sku,unitPrice:Number(product.selling_price),total,quantity:qty,customer,phone,branch:product.branch_name},status:'pending',createdAt:new Date().toISOString(),lastError:''};
   const rows=readV3SaleQueue();rows.push(op);writeV3SaleQueue(rows);
   ['retailCustomer','retailPhone','retailPaymentRef'].forEach(k=>$(k).value='');$('retailPaid').value='0';$('retailSaleQty').value='1';
   if(cloudReady)await flushV3SaleQueue();
@@ -1538,7 +1538,7 @@ async function sellPhoneDevice(){
  if(paid>Number(device.selling_price)){alert('Amount paid cannot exceed the handset selling price.');return;}
  v3SaleSubmitting=true;
  try{
-  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:device.current_branch,type:'handset',rpc:'record_phone_sale_idempotent',args:{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},meta:{receipt:'RYS-P-OFF-'+Date.now(),inventoryCode:device.inventory_code,brand:device.brand_snapshot,model:device.model_snapshot,imei:device.imei1,total:Number(device.selling_price),customer,phone,branch:device.current_branch},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:device.current_branch,type:'handset',rpc:'record_phone_sale_idempotent',args:{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null,p_expected_selling_price:Number(device.selling_price)},meta:{receipt:'RYS-P-OFF-'+Date.now(),inventoryCode:device.inventory_code,brand:device.brand_snapshot,model:device.model_snapshot,imei:device.imei1,total:Number(device.selling_price),customer,phone,branch:device.current_branch},status:'pending',createdAt:new Date().toISOString(),lastError:''};
   const rows=readV3SaleQueue();rows.push(op);writeV3SaleQueue(rows);
   ['phoneSaleCustomer','phoneSalePhone','phoneSaleRef'].forEach(k=>$(k).value='');$('phoneSalePaid').value='0';
   if(cloudReady)await flushV3SaleQueue();
