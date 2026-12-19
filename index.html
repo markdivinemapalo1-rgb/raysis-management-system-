@@ -1160,6 +1160,12 @@ function renderV3SaleQueue(){
  host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Local / cloud receipt</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.meta?.receipt||'Pending receipt')+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='confirmed'?'paid':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry after review</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';renderV3CacheStatus();
 }
 function v3PermanentSaleError(error){const code=String(error?.code||'');return (Number(error?.status)>=400&&Number(error?.status)<500)||['P0001','23514','23503','22P02','42501'].includes(code);}
+function dismissV3SaleOperation(id){
+ const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
+ if(!confirm('Remove this rejected local sale attempt? The server did not confirm it as a sale. You can correct the issue and enter a new sale.'))return;
+ writeV3SaleQueue(rows.filter(x=>x.id!==id));
+}
 async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId)return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
 async function flushV3SaleQueue(){
  if(!cloudReady||!supabaseClient||!session)return;
