@@ -7,6 +7,7 @@ Raysis Printing House operations system for Mansa and Chinsali.
 - Stock receipts and supplier purchases with line-level quantities, costs and supplier invoice references.
 - Retail sales with server-side stock validation and atomic stock deduction.
 - Two-stage branch transfers: dispatch reduces source stock; destination receipt adds stock.
+- Weighted-average purchase costing, cost snapshots at sale time, and branch gross-profit summaries.
 - Supabase row-level security limits branch users to their assigned branch; CEO accounts can view both branches.
 - Retail products and retail sales remain separate from print-material stock and printing-job sales.
 
@@ -14,7 +15,7 @@ Raysis Printing House operations system for Mansa and Chinsali.
 
 The development branch contains online quantity-based retail inventory for accessories, a serialized handset register, supplier purchasing for quantity-based retail products, and controlled branch transfers for matching SKUs. Every physical phone has its own inventory record, IMEI/serial uniqueness checks and a database-controlled sale transition.
 
-The purchasing/transfers database migration is supabase/migrations/202612190002_raysis_v3_purchasing_transfers.sql. It depends on the first V3 migration and existing V2 profiles/audit infrastructure. Supplier purchase receipts and transfer movements are transactionally recorded. Transfer destination SKUs must already exist and be active in the receiving branch.
+The purchasing/transfers database migration is supabase/migrations/202612190002_raysis_v3_purchasing_transfers.sql. Costing and gross-profit reporting are added by supabase/migrations/202612190003_raysis_v3_costing_profit_reports.sql. It depends on the first V3 migration and existing V2 profiles/audit infrastructure. Supplier purchase receipts and transfer movements are transactionally recorded. Transfer destination SKUs must already exist and be active in the receiving branch.
 
 Not yet complete: handset supplier purchase intake automation, handset transfers, warranty/repairs/returns, payment-ledger integration, cost-of-goods/profit dashboards, and offline retry for V3 retail/handset writes. Do not treat this branch as production-ready until all migrations and branch-security tests pass.
 
