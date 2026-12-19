@@ -113,6 +113,13 @@ if "if(v3PaymentSubmitting){alert(" not in app:
     fail("V3 payment submit must reject a second in-flight submission")
 if "clientOperationId:crypto.randomUUID()" not in app:
     fail("V3 payment queue must persist a stable client operation ID before sync")
+if "const latest=readV3SaleQueue(),merged=new Map(latest.map(op=>[op.id,op]))" not in app:
+    fail("V3 sale queue writes must merge against the latest persisted queue")
+if "const latest=readV3PaymentQueue(),merged=new Map(latest.map(op=>[op.id,op]))" not in app:
+    fail("V3 payment queue writes must merge against the latest persisted queue")
+if "function removeV3SaleQueueOperation(id)" not in app or "function removeV3PaymentQueueOperation(id)" not in app:
+    fail("V3 queue removals must target one operation without replacing a stale queue snapshot")
+
 
 print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
 print("PASS: verification RPC signatures match migration definitions")
