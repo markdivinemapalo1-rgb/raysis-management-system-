@@ -115,7 +115,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Record an additional payment against a retail sale and confirm amount_paid and outstanding balance update together.
 - [ ] Record an additional payment against a handset sale and confirm amount_paid and outstanding balance update together.
 - [ ] Retry the same payment with the same operation ID and identical details; confirm no duplicate ledger row or balance increase.
-- [ ] Reuse an operation ID with different sale/amount/method; expect rejection.
+- [ ] Reuse an operation ID with a different sale, amount, method, transaction reference or notes; expect rejection without changing the original payment.
 - [ ] Attempt a payment greater than the outstanding balance; expect rejection and unchanged sale balance.
 - [ ] Confirm Mansa and Chinsali users cannot post payments to the other branch; CEO can see both.
 - [ ] Confirm Airtel Money additional payments require a transaction reference.
