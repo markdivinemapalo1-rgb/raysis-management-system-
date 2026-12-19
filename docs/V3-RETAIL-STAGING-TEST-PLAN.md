@@ -21,6 +21,14 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Confirm retail_sales and phone_sales have unique client_operation_id indexes and the idempotent sale RPCs are authenticated-only.
 - [ ] Confirm no service-role key is present in browser files.
 
+## Unified branch collections report
+- [ ] Select daily, weekly, monthly and yearly periods and verify V3 receipts use payment date.
+- [ ] Confirm retail and handset deposits appear in the correct branch and payment-method totals.
+- [ ] Record a later payment against an older sale; confirm it appears in the current collection period without moving the original sale into that period.
+- [ ] Compare each branch's V3 collection breakdown with the underlying v3_retail_payments ledger rows.
+- [ ] Confirm CEO sees both branches while each branch account sees only its permitted branch.
+- [ ] Confirm the report clearly marks V3 finance data unavailable when migrations or permissions are missing; do not interpret missing data as zero collections.
+
 ## Access isolation
 - [ ] CEO can read Mansa and Chinsali retail products, handset records, purchases, transfers and sales.
 - [ ] Mansa user can read only Mansa retail stock, devices, purchases and sales, plus transfers involving Mansa.
