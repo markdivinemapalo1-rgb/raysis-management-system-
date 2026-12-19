@@ -23,6 +23,8 @@ jobs:
           node-version: 22
       - name: Validate service worker syntax
         run: node --check sw.js
+      - name: Validate V3 migration and verification contracts
+        run: python3 scripts/validate-v3-contracts.py
       - name: Validate inline application scripts
         shell: bash
         run: |
