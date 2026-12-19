@@ -1,5 +1,12 @@
 # Raysis V3 retail and handset staging test plan
 
+## Before running SQL
+- [ ] Select the intended staging Supabase project (not production).
+- [ ] Run `docs/V3-PREFLIGHT.sql`; stop if any required V2 prerequisite is missing or unexpected V3 objects already exist.
+- [ ] Apply the seven V3 migrations one at a time, in numeric order, waiting for success after each.
+- [ ] Run `docs/V3-POST-MIGRATION-VERIFICATION.sql` after all seven migrations.
+
+
 Do not run these tests against live business data. Use a staging Supabase project and test accounts for CEO, Mansa and Chinsali.
 
 ## Database migration
