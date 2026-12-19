@@ -11,7 +11,9 @@ where n.nspname='public'
   and c.relname in (
     'retail_products','retail_stock_movements','retail_sales',
     'phone_catalogue','phone_devices','phone_sales',
-    'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers'
+    'retail_suppliers','retail_purchases','retail_purchase_lines','retail_transfers',
+    'phone_transfers','phone_service_cases',
+    'phone_transfers','phone_service_cases'
   )
 order by c.relname;
 
@@ -26,7 +28,9 @@ where n.nspname='public'
   and p.proname in (
     'receive_retail_stock','record_retail_sale','record_phone_sale',
     'receive_retail_purchase','create_retail_transfer',
-    'dispatch_retail_transfer','receive_retail_transfer'
+    'dispatch_retail_transfer','receive_retail_transfer',
+    'create_phone_transfer','dispatch_phone_transfer','receive_phone_transfer',
+    'open_phone_service_case','update_phone_service_case'
   )
 order by p.proname;
 
