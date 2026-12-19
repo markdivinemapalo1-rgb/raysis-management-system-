@@ -217,7 +217,7 @@ end $$;
 
 revoke all on function public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid,numeric) from public,anon;
 revoke all on function public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric) from public,anon;
-grant execute on function public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid) to authenticated;
-grant execute on function public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid) to authenticated;
+grant execute on function public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid,numeric) to authenticated;
+grant execute on function public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric) to authenticated;
 
 commit;
