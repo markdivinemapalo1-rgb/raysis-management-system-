@@ -41,11 +41,11 @@ all_sql = "\n".join(migration_text.values())
 
 # Every explicit to_regprocedure() check must resolve to a function
 # with the same name and argument count in the checked-in migration set.
-for signature in re.findall(r"to_regprocedure\\('public\\.([^']+)'\\)", verification, re.I):
+for signature in re.findall(r"to_regprocedure\('public\.([^']+)'\)", verification, re.I):
     name, raw_args = signature.split("(", 1)
     expected_count = 0 if raw_args.rstrip(")").strip() == "" else len(raw_args.rstrip(")").split(","))
     definitions = re.findall(
-        rf"create\\s+or\\s+replace\\s+function\\s+public\\.{re.escape(name)}\\s*\\((.*?)\\)",
+        rf"create\s+or\s+replace\s+function\s+public\.{re.escape(name)}\s*\((.*?)\)",
         all_sql, re.I | re.S
     )
     counts = [0 if not args.strip() else len(args.split(",")) for args in definitions]
@@ -55,14 +55,14 @@ for signature in re.findall(r"to_regprocedure\\('public\\.([^']+)'\\)", verifica
 # Only assertions explicitly labelled as index checks are treated as indexes;
 # to_regclass is also used for tables and views elsewhere in this file.
 for index_name in re.findall(
-    r"to_regclass\\('public\\.([a-z0-9_]+)'\\)\\s+is\\s+not\\s+null\\s+as\\s+\\w*index_exists",
+    r"to_regclass\('public\.([a-z0-9_]+)'\)\s+is\s+not\s+null\s+as\s+\w*index_exists",
     verification, re.I
 ):
     if not re.search(
-        rf"create\\s+unique\\s+index\\s+if\\s+not\\s+exists\\s+{re.escape(index_name)}\\b",
+        rf"create\s+unique\s+index\s+if\s+not\s+exists\s+{re.escape(index_name)}\b",
         all_sql, re.I
     ) and not re.search(
-        rf"create\\s+index\\s+if\\s+not\\s+exists\\s+{re.escape(index_name)}\\b",
+        rf"create\s+index\s+if\s+not\s+exists\s+{re.escape(index_name)}\b",
         all_sql, re.I
     ):
         fail(f"Verification references index not created by migrations: {index_name}")
