@@ -266,6 +266,37 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <p class="muted">The database validates branch access and available stock, records the sale and deducts stock in one transaction.</p></div>
 <div class="panel"><div class="panel-head"><h2>Product catalogue & stock</h2><span id="retailCount" class="muted"></span></div><div id="retailProductsTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Recent retail sales</h2><div id="retailSalesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Phone model catalogue</h2><p class="muted">Create reusable phone models and variants. Each physical handset is registered separately below.</p>
+<div class="formgrid">
+<div class="field"><label>Brand</label><input id="phoneBrand" placeholder="Samsung, Apple, Tecno"></div>
+<div class="field"><label>Model</label><input id="phoneModel" placeholder="Galaxy A15, iPhone 13"></div>
+<div class="field"><label>Variant / model code</label><input id="phoneVariant" placeholder="Optional"></div>
+<div class="field"><label>RAM</label><input id="phoneRam" placeholder="e.g. 8 GB"></div>
+<div class="field"><label>Storage</label><input id="phoneStorage" placeholder="e.g. 128 GB"></div>
+<div class="field"><label>Colour</label><input id="phoneColour" placeholder="e.g. Black"></div>
+</div><div class="actions"><button onclick="savePhoneCatalogue()">Save phone model</button></div></div>
+<div class="panel"><h2>Register individual handset</h2><p class="muted">Every physical phone gets its own inventory code and unique IMEI / serial record.</p>
+<div class="formgrid">
+<div class="field"><label>Phone model / variant</label><select id="phoneCatalogueSelect"></select></div>
+<div class="field"><label>Receiving branch</label><select id="phoneBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>IMEI 1</label><input id="phoneImei1" inputmode="numeric" placeholder="14–16 digits"></div>
+<div class="field"><label>IMEI 2 (optional)</label><input id="phoneImei2" inputmode="numeric"></div>
+<div class="field"><label>Manufacturer serial number</label><input id="phoneSerial"></div>
+<div class="field"><label>Purchase price (K)</label><input id="phonePurchasePrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Selling price (K)</label><input id="phoneSellingPrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Supplier</label><input id="phoneSupplier"></div>
+<div class="field"><label>Supplier invoice / reference</label><input id="phoneSupplierRef"></div>
+</div><div class="actions"><button onclick="registerPhoneDevice()">Register handset</button></div></div>
+<div class="panel"><h2>Sell a handset</h2><div class="formgrid">
+<div class="field span2"><label>Available handset</label><select id="phoneSaleDevice"></select></div>
+<div class="field"><label>Customer name</label><input id="phoneSaleCustomer"></div>
+<div class="field"><label>Customer phone</label><input id="phoneSalePhone"></div>
+<div class="field"><label>Amount received (K)</label><input id="phoneSalePaid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label>Payment method</label><select id="phoneSaleMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field span3"><label>Payment reference</label><input id="phoneSaleRef"></div>
+</div><div class="actions"><button onclick="sellPhoneDevice()">Complete handset sale</button></div></div>
+<div class="panel"><div class="panel-head"><h2>Individual handset register</h2><button class="small secondary" onclick="renderPhones()">Refresh phones</button></div><div id="phoneDevicesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Recent handset sales</h2><div id="phoneSalesTable" class="tablewrap"></div></div>
 <div class="note">Apply the V3 SQL migration before using this module. Retail inventory is separate from print-material inventory.</div>
 </section>
 
