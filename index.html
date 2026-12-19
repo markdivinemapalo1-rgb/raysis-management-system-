@@ -1119,17 +1119,18 @@ async function retryV3SaleOperation(id){
 }
 async function flushV3SaleQueue(){
  if(!cloudReady||!supabaseClient)return;
- v3SaleQueuePromise=v3SaleQueuePromise.then(async()=>{
+ v3SaleQueuePromise=v3SaleQueuePromise.catch(()=>{}).then(async()=>{
   const rows=readV3SaleQueue();
   for(const op of rows){
    if(!['pending','sending'].includes(op.status))continue;
    op.status='sending';writeV3SaleQueue(rows);
    let response;
    try{response=await supabaseClient.rpc(op.rpc,{...op.args,p_client_operation_id:op.clientOperationId});}
-   catch(e){op.status='pending';op.lastError=e.message||String(e);writeV3SaleQueue(rows);break;}
+   catch(e){op.status='pending';op.lastError=e.message||String(e);cloudReachable=false;setCloudStatus('Cloud: sale sync pending');writeV3SaleQueue(rows);break;}
    if(response.error){
     op.status=response.error.status?'needs_attention':'pending';
     op.lastError=response.error.message||'Cloud response was not confirmed';
+    if(op.status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');}
     writeV3SaleQueue(rows);
     if(op.status==='pending')break;
     continue;
