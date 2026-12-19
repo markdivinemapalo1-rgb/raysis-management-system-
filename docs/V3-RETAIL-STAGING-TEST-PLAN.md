@@ -26,6 +26,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Confirm retail and handset deposits appear in the correct branch and payment-method totals.
 - [ ] Record a later payment against an older sale; confirm it appears in the current collection period without moving the original sale into that period.
 - [ ] Compare each branch's V3 collection breakdown with the underlying v3_retail_payments ledger rows.
+- [ ] Record a payment using each supported method plus an unfamiliar/custom method; confirm the custom method is included under Other and all method columns sum to the branch ledger total.
 - [ ] Confirm CEO sees both branches while each branch account sees only its permitted branch.
 - [ ] Confirm the report clearly marks V3 finance data unavailable when migrations or permissions are missing; do not interpret missing data as zero collections.
 
