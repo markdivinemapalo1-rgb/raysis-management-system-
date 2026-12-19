@@ -1159,7 +1159,7 @@ function renderV3SaleQueue(){
  const host=$('v3SaleQueueTable');if(!host)return;const rows=v3UserQueue();
  host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Local / cloud receipt</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.meta?.receipt||'Pending receipt')+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='confirmed'?'paid':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry</button> <button class="small danger" onclick="dismissV3SaleOperation(\''+esc(op.id)+'\')">Remove rejected</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';renderV3CacheStatus();
 }
-function v3PermanentSaleError(error){const code=String(error?.code||'');return (Number(error?.status)>=400&&Number(error?.status)<500)||['P0001','23514','23503','22P02','42501'].includes(code);}
+function v3PermanentSaleError(error){const code=String(error?.code||''),status=Number(error?.status);return [400,403,404,409,422].includes(status)||['P0001','23514','23503','22P02','42501'].includes(code);}
 function dismissV3SaleOperation(id){
  const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);
  if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
