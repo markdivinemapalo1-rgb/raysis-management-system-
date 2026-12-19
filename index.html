@@ -1494,6 +1494,10 @@ async function openPhoneServiceCase(){
  const start=$('phoneCaseWarrantyStart').value||null,end=$('phoneCaseWarrantyEnd').value||null;
  if(!device||!customer||!issue){alert('Select a handset and enter the customer name and fault / return reason.');return;}
  if(['return','warranty'].includes(type)&&!sale){alert('Select the original handset sale for a return or warranty claim.');return;}
+ if(type==='warranty'){
+  const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  if(!start||!end||start>today||end<today||end<start){alert('Enter a warranty start date that has begun and an end date that has not expired.');return;}
+ }
  try{
   const {data,error}=await supabaseClient.rpc('open_phone_service_case',{p_device_id:device,p_case_type:type,p_customer_name:customer,p_customer_phone:phone||null,p_issue_description:issue,p_phone_sale_id:sale,p_warranty_start:start,p_warranty_end:end});
   if(error)throw error;
