@@ -80,9 +80,11 @@ create policy retail_sales_select_scope on public.retail_sales for select to aut
 using (exists (select 1 from public.profiles p where p.id=auth.uid() and (p.role='ceo' or p.branch_name=retail_sales.branch_name)));
 
 revoke all on public.retail_products, public.retail_stock_movements, public.retail_sales from anon;
-grant select, insert, update on public.retail_products to authenticated;
+grant select on public.retail_products to authenticated;
+grant insert (branch_name,sku,product_name,category,selling_price,reorder_level,created_by) on public.retail_products to authenticated;
+grant update (sku,product_name,category,selling_price,reorder_level,active) on public.retail_products to authenticated;
 grant select on public.retail_stock_movements, public.retail_sales to authenticated;
-grant usage, select on all sequences in schema public to authenticated;
+grant usage, select on sequence public.retail_products_id_seq to authenticated;
 
 create or replace function public.receive_retail_stock(
   p_product_id bigint, p_quantity numeric, p_reason text default 'Stock received'
