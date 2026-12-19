@@ -59,7 +59,7 @@ Implemented in development branch:
 - Draft/dispatch/receive transfers for quantity-based products, with branch-scoped permissions and stock movements.
 
 Not yet implemented or verified:
-- Browser UI for supplier purchasing and transfers.
+- Multi-line purchase entry, handset purchasing and handset transfers.
 - Serialized handset supplier intake and branch transfers.
 - Returns, warranty and repairs.
 - Retail sales integration with V2 payment ledger/cashbook and consolidated profit reports.
