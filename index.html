@@ -288,6 +288,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <p class="muted">The database validates branch access and available stock, records the sale and deducts stock in one transaction.</p></div>
 <div class="panel"><div class="panel-head"><h2>Product catalogue & stock</h2><span id="retailCount" class="muted"></span></div><div id="retailProductsTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Recent retail sales</h2><div id="retailSalesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Retail & handset gross-profit summary</h2><div id="retailProfitTable" class="tablewrap"></div><p class="muted">Cost of goods uses recorded supplier purchase costs and handset acquisition costs. Historical stock or sales without cost records may show zero cost and should not be treated as final audited profit.</p></div>
 <div class="panel"><h2>Phone model catalogue</h2><p class="muted">Create reusable phone models and variants. Each physical handset is registered separately below.</p>
 <div class="formgrid">
 <div class="field"><label>Brand</label><input id="phoneBrand" placeholder="Samsung, Apple, Tecno"></div>
@@ -1064,10 +1065,22 @@ async function renderRetail(){
   const sales=sr.data||[];
   $('retailSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Branch</th><th>Product</th><th>Qty</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.product_name)+'</td><td>'+Number(s.quantity)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail sales recorded yet.</div>';
   await renderPurchasingTransfers();
+  await renderRetailProfit();
   await renderPhones();
  }catch(e){
   $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql in Supabase SQL Editor, then refresh. '+esc(e.message||e)+'</div>';
   $('retailSalesTable').innerHTML='';
+ }
+}
+async function renderRetailProfit(){
+ const box=$('retailProfitTable');
+ try{
+  const {data,error}=await supabaseClient.from('v3_retail_profit_by_branch').select('*').order('branch_name');
+  if(error)throw error;
+  const rows=data||[];
+  box.innerHTML=rows.length?'<table><thead><tr><th>Branch</th><th>Sales revenue</th><th>Cash collected</th><th>Outstanding</th><th>Cost of goods</th><th>Gross profit</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.branch_name)+'</td><td>'+money(r.revenue)+'</td><td>'+money(r.collected)+'</td><td>'+money(r.outstanding)+'</td><td>'+money(r.cost_of_goods)+'</td><td><b>'+money(r.gross_profit)+'</b></td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail or handset sales are available for reporting yet.</div>';
+ }catch(e){
+  box.innerHTML='<div class="note">Costing and profit report requires migration 202612190003_raysis_v3_costing_profit_reports.sql. '+esc(e.message||e)+'</div>';
  }
 }
 function refreshPurchaseProducts(){
