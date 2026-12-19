@@ -965,7 +965,8 @@ async function downloadSaleDocument(saleId,kind){
   doc.setTextColor(...navy);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('RAYSIS PRINTING HOUSE',50,17);
   doc.setTextColor(...black);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('QUALITY PRINTING, QUALITY BRANDS',50,23);
   doc.setFont('helvetica','normal');doc.setFontSize(7.2);
-  const branchDetails=branchBusinessDetails(sale.branch);\n  doc.text(branchDetails.address,50,29);
+  const branchDetails=branchBusinessDetails(sale.branch);
+  doc.text(branchDetails.address,50,29);
   doc.text('Tel: '+branchDetails.phone,50,34);
   doc.text('Email: '+branchDetails.email,50,39);
   doc.setFont('helvetica','bold');doc.text('TPIN: 200559995',196,44,{align:'right'});
