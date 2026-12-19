@@ -119,6 +119,13 @@ if "const latest=readV3PaymentQueue(),merged=new Map(latest.map(op=>[op.id,op]))
     fail("V3 payment queue writes must merge against the latest persisted queue")
 if "function removeV3SaleQueueOperation(id)" not in app or "function removeV3PaymentQueueOperation(id)" not in app:
     fail("V3 queue removals must target one operation without replacing a stale queue snapshot")
+if "const syncUserId=session.userId,syncBranch=session.branch" not in app:
+    fail("V3 queue flushes must capture the originating account and branch")
+if "const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.branch===syncBranch" not in app:
+    fail("V3 queue flushes must stop applying responses after an account or branch switch")
+if app.count("if(!sameSyncSession())break;") < 4:
+    fail("V3 queue flushes must recheck the session after asynchronous server responses")
+
 
 
 print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
