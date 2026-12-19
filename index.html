@@ -261,7 +261,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 </div><div class="actions"><button onclick="saveRetailSupplier()">Save supplier</button></div>
 <div id="retailSupplierTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Receive supplier purchase</h2><p class="muted">This records one product line per receipt. Repeat for additional product lines using the same supplier invoice reference.</p><div class="formgrid">
-<div class="field"><label>Receiving branch</label><select id="retailPurchaseBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>Receiving branch</label><select id="retailPurchaseBranch" onchange="refreshPurchaseProducts()"><option>Mansa</option><option>Chinsali</option></select></div>
 <div class="field"><label>Supplier</label><select id="retailPurchaseSupplier"></select></div>
 <div class="field"><label>Product</label><select id="retailPurchaseProduct"></select></div>
 <div class="field"><label>Quantity</label><input id="retailPurchaseQty" type="number" min="0.01" step="0.01"></div>
@@ -269,7 +269,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Supplier invoice / reference</label><input id="retailPurchaseInvoice"></div>
 </div><div class="actions"><button onclick="receiveSupplierPurchase()">Receive purchase & update stock</button></div><div id="retailPurchaseStatus" class="muted"></div></div>
 <div class="panel"><h2>Branch stock transfers</h2><div class="formgrid">
-<div class="field"><label>Source product</label><select id="retailTransferProduct"></select></div>
+<div class="field"><label>Source product</label><select id="retailTransferProduct" onchange="refreshTransferDestination()"></select></div>
 <div class="field"><label>Destination branch</label><select id="retailTransferDestination"><option>Chinsali</option><option>Mansa</option></select></div>
 <div class="field"><label>Quantity</label><input id="retailTransferQty" type="number" min="0.01" step="0.01"></div>
 <div class="field span2"><label>Reason / reference</label><input id="retailTransferReason" placeholder="Branch replenishment / request reference"></div>
@@ -1069,6 +1069,17 @@ async function renderRetail(){
   $('retailSalesTable').innerHTML='';
  }
 }
+function refreshPurchaseProducts(){
+ const branch=$('retailPurchaseBranch').value;
+ const items=retailProducts.filter(p=>p.active&&p.branch_name===branch);
+ $('retailPurchaseProduct').innerHTML=items.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' • '+esc(p.product_name)+'</option>').join('')||'<option value="">No active products for this branch</option>';
+}
+function refreshTransferDestination(){
+ const id=Number($('retailTransferProduct').value),product=retailProducts.find(p=>Number(p.id)===id);
+ if(session&&session.branch==='All'&&product){
+  $('retailTransferDestination').value=product.branch_name==='Mansa'?'Chinsali':'Mansa';
+ }
+}
 async function renderPurchasingTransfers(){
  const supplierBox=$('retailSupplierTable'),transferBox=$('retailTransferTable');
  try{
@@ -1079,8 +1090,8 @@ async function renderPurchasingTransfers(){
   if(sup.error)throw sup.error;if(trs.error)throw trs.error;
   const suppliers=sup.data||[],transfers=trs.data||[];
   $('retailPurchaseSupplier').innerHTML=suppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Add a supplier first</option>';
-  const productOpts=retailProducts.filter(p=>p.active).map(p=>'<option value="'+Number(p.id)+'">'+esc(p.branch_name)+' • '+esc(p.sku)+' • '+esc(p.product_name)+'</option>').join('');
-  $('retailPurchaseProduct').innerHTML=productOpts||'<option value="">No active products</option>';
+  refreshPurchaseProducts();
+  refreshTransferDestination();
   const transferProducts=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
   $('retailTransferProduct').innerHTML=transferProducts.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.branch_name)+' • '+esc(p.sku)+' • '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+')</option>').join('')||'<option value="">No source products</option>';
   if(session.branch!=='All'){$('retailPurchaseBranch').value=session.branch;$('retailPurchaseBranch').disabled=true;}
