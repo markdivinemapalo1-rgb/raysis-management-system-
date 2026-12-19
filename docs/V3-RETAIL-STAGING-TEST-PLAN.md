@@ -80,6 +80,10 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] With a sale sync request held in flight in browser tab A, enqueue a second sale in tab B; confirm both operation IDs remain in local storage after tab A completes.
 - [ ] Repeat the in-flight enqueue test for the payment queue; confirm a newly added payment operation is not lost when an earlier payment sync completes.
 - [ ] Remove one needs-attention queue item while another tab adds a new item; confirm removal affects only the selected operation and preserves the new item.
+- [ ] While tab A is syncing a sale operation, have tab B append a different sale; confirm tab B's append cannot roll tab A's operation from confirmed back to sending/pending.
+- [ ] Repeat the stale-snapshot append test for the V3 payment queue.
+- [ ] While a sale/payment operation is in flight, manually retry or otherwise change that same operation in another tab; confirm the late response only updates it if it is still in the expected sending state.
+- [ ] Confirm every sale/payment status update re-reads the latest persisted queue and preserves unrelated operations added by another tab.
 - [ ] Switch accounts or branches while a queue request is in flight; confirm the response updates only its matching operation ID and does not overwrite other queued operations.
 - [ ] Switch accounts or branches while a sale RPC is in flight; confirm the old session's response does not update queue status or refresh the newly signed-in user's cache.
 - [ ] Hold the secondary retail_products stock-refresh request after a sale RPC succeeds, switch accounts or branches, then release it; confirm the old session does not write its stock snapshot or mark its queue row confirmed in the new session.
