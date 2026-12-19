@@ -1247,6 +1247,9 @@ async function flushV3SaleQueue(){
     const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(op.args.p_product_id));
     if(product){
      const fresh=await supabaseClient.from('retail_products').select('*').eq('id',op.args.p_product_id).single();
+     // The session may change during this secondary stock refresh, after the sale RPC already succeeded.
+     // Do not write the previous account's cache or queue status into the newly active session.
+     if(!sameSyncSession())break;
      if(!fresh.error)Object.assign(product,fresh.data);else product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(op.args.p_quantity));
      writeV3Cache(V3_RETAIL_CACHE_PREFIX,cache);
     }
