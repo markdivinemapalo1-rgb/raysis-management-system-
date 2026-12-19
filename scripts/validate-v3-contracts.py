@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Static consistency checks for the Raysis V3 migration/verification contract.
+
+This does not execute SQL or replace Supabase staging tests. It catches missing
+migration files and verification references that do not exist in the checked-in
+migration source before a staging operator runs the SQL.
+"""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+MIGRATIONS = ROOT / "supabase" / "migrations"
+VERIFICATION = ROOT / "docs" / "V3-POST-MIGRATION-VERIFICATION.sql"
+
+EXPECTED_MIGRATIONS = [
+    "202612190001_raysis_v3_retail_electronics.sql",
+    "202612190002_raysis_v3_purchasing_transfers.sql",
+    "202612190003_raysis_v3_costing_profit_reports.sql",
+    "202612190004_raysis_v3_handset_transfers.sql",
+    "202612190005_raysis_v3_handset_after_sales.sql",
+    "202612190006_raysis_v3_retail_payment_ledger.sql",
+    "202612190007_raysis_v3_idempotent_sales.sql",
+]
+
+def fail(message: str) -> None:
+    print(f"FAIL: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+migration_text = {}
+for filename in EXPECTED_MIGRATIONS:
+    path = MIGRATIONS / filename
+    if not path.is_file():
+        fail(f"Missing expected migration: {path.relative_to(ROOT)}")
+    migration_text[filename] = path.read_text(encoding="utf-8")
+
+if not VERIFICATION.is_file():
+    fail("Missing docs/V3-POST-MIGRATION-VERIFICATION.sql")
+verification = VERIFICATION.read_text(encoding="utf-8")
+all_sql = "\n".join(migration_text.values())
+
+# Every explicit to_regprocedure() check must resolve to a function definition
+# present in the checked-in migration set. Compare function names and argument
+# signatures, normalizing whitespace only.
+for signature in re.findall(r"to_regprocedure\('public\.([^']+)'\)", verification, re.I):
+    normalized = re.sub(r"\s+", "", signature).lower()
+    candidates = re.findall(
+        r"create\s+or\s+replace\s+function\s+public\.([a-z0-9_]+)\s*\((.*?)\)",
+        all_sql, re.I | re.S
+    )
+    found = False
+    for name, args in candidates:
+        candidate = re.sub(r"\s+", "", f"{name}({args})").lower()
+        if candidate == normalized:
+            found = True
+            break
+    if not found:
+        fail(f"Verification references undefined RPC signature: public.{signature}")
+
+# Index checks in the verification script must refer to an index actually
+# created by a migration. This prevents false-green checks caused by typos.
+for index_name in re.findall(
+    r"to_regclass\('public\.([a-z0-9_]+)'\)", verification, re.I
+):
+    if not re.search(
+        rf"create\s+unique\s+index\s+if\s+not\s+exists\s+{re.escape(index_name)}\b",
+        all_sql, re.I
+    ) and not re.search(
+        rf"create\s+index\s+if\s+not\s+exists\s+{re.escape(index_name)}\b",
+        all_sql, re.I
+    ):
+        fail(f"Verification references index not created by migrations: {index_name}")
+
+required_rpcs = [
+    "record_retail_sale_idempotent",
+    "record_phone_sale_idempotent",
+    "v3_record_additional_retail_payment",
+    "create_phone_transfer",
+    "open_phone_service_case",
+]
+for rpc in required_rpcs:
+    if not re.search(rf"create\s+or\s+replace\s+function\s+public\.{rpc}\s*\(", all_sql, re.I):
+        fail(f"Required V3 RPC is missing from migration source: {rpc}")
+
+print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
+print("PASS: verification RPC signatures match migration definitions")
+print("PASS: verification index names match migration definitions")
+print(f"PASS: {len(required_rpcs)} critical V3 RPC definitions are present")
