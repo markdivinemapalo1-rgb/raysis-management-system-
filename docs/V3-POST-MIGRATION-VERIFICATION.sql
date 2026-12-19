@@ -1,5 +1,5 @@
 -- Read-only verification queries for Raysis V3 migrations.
--- Run after V3 migrations 001 through 005 in the staging Supabase SQL Editor.
+-- Run after V2 prerequisites and V3 migrations 001 through 007 in the staging Supabase SQL Editor.
 
 -- 1) Required tables and row-level security.
 select c.relname as table_name,
@@ -66,6 +66,26 @@ where schemaname='public'
     'phone_transfers','phone_service_cases','v3_retail_payments'
   )
 order by tablename,policyname;
+
+
+-- 6) Migration 007 expected-price arguments and grants (prevents stale-price offline sales).
+select
+  has_function_privilege('anon','public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as anon_can_record_retail_sale,
+  has_function_privilege('authenticated','public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as authenticated_can_record_retail_sale,
+  has_function_privilege('anon','public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as anon_can_record_handset_sale,
+  has_function_privilege('authenticated','public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as authenticated_can_record_handset_sale;
+
+-- 7) Confirm all expected V3 relations exist, including payment and reporting objects.
+select expected.object_name,
+       case when to_regclass('public.'||expected.object_name) is null then 'MISSING' else 'present' end as status
+from (values
+ ('retail_products'),('retail_stock_movements'),('retail_sales'),
+ ('phone_catalogue'),('phone_devices'),('phone_sales'),
+ ('retail_suppliers'),('retail_purchases'),('retail_purchase_lines'),
+ ('retail_transfers'),('phone_transfers'),('phone_service_cases'),
+ ('v3_retail_payments'),('v3_retail_profit_by_branch'),('v3_retail_payment_summary')
+) as expected(object_name)
+order by expected.object_name;
 
 -- These catalog checks do not replace live tests with CEO, Mansa and Chinsali
 -- test accounts. Run the role-isolation and concurrent-sale cases in the
