@@ -241,7 +241,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <section id="retail" class="page">
 <h1>Retail & Electronics</h1>
 <p class="sub">Branch-separated product catalogue, quantity-on-hand, stock receipts and retail sales.</p>
-<div class="panel"><div class="panel-head"><h2>Sale sync & retry queue</h2><button class="small secondary" onclick="flushV3SaleQueue()">Retry pending sync</button></div><p class="muted">Sale attempts are saved on this device with a fixed operation ID before cloud submission. If the connection drops after the database commits, retrying the same operation will return the original sale instead of selling twice.</p><div id="v3SaleQueueTable" class="tablewrap"><div class="empty">No pending V3 sale attempts.</div></div></div>
+<div class="panel"><div class="panel-head"><h2>Offline sales & sync queue</h2><button class="small secondary" onclick="flushV3SaleQueue()">Sync pending sales</button></div><p class="muted">Capture retail and handset sales offline using the last branch catalogue/device cache. Queued stock is reserved on this device. The server rechecks stock when syncing; other devices cannot see local reservations.</p><div id="v3OfflineCacheStatus" class="note">Catalogue and handset cache status will appear here.</div><div id="v3SaleQueueTable" class="tablewrap"><div class="empty">No pending V3 sale attempts.</div></div></div>
 <div class="panel"><h2>Add product</h2><div class="formgrid">
 <div class="field"><label>Branch</label><select id="retailBranch"><option>Mansa</option><option>Chinsali</option></select></div>
 <div class="field"><label>SKU / product code</label><input id="retailSku" placeholder="e.g. USB-C-20W"></div>
@@ -1076,9 +1076,21 @@ async function loadStaffUsers(){
 
 
 function clearRetailProduct(){['retailSku','retailName','retailCategory','retailPrice'].forEach(id=>$(id).value='');$('retailReorder').value='2';}
+function renderRetailOffline(){
+ const cached=readV3Cache(V3_RETAIL_CACHE_PREFIX);
+ if(!cached?.products){$('retailProductsTable').innerHTML='<div class="note">No saved retail catalogue for this account and branch. Connect once and open Retail & Electronics to cache it.</div>';return false;}
+ retailProducts=cached.products;const available=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
+ const opts=available.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' — '+esc(p.product_name)+' ('+Math.max(0,Number(p.quantity_on_hand)-v3ReservedRetail(p.id))+' available here)</option>').join('');
+ $('retailSaleProduct').innerHTML=opts||'<option value="">No cached stock available</option>';
+ $('retailReceiveProduct').innerHTML=opts||'<option value="">Offline receiving unavailable</option>';
+ $('retailCount').textContent=available.length+' cached product(s)';
+ $('retailProductsTable').innerHTML='<div class="note">Offline catalogue snapshot: '+esc(new Date(cached.cachedAt).toLocaleString())+'. Quantities are local estimates until cloud sync.</div><table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Price</th><th>Cached stock</th><th>Reserved here</th><th>Estimated available</th></tr></thead><tbody>'+available.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+money(p.selling_price)+'</td><td>'+Number(p.quantity_on_hand)+'</td><td>'+v3ReservedRetail(p.id)+'</td><td>'+Math.max(0,Number(p.quantity_on_hand)-v3ReservedRetail(p.id))+'</td></tr>').join('')+'</tbody></table>';
+ $('retailSalesTable').innerHTML='<div class="note">Offline sales remain in the sync queue below until confirmed by the server.</div>';return true;
+}
 async function renderRetail(){
  renderV3SaleQueue();
- if(!session||!supabaseClient||!cloudReady)return;
+ if(!session)return;
+ if(!supabaseClient||!cloudReady){renderRetailOffline();return;}
  $('retailProductsTable').textContent='Loading catalogue…';
  try{
   const [pr,sr]=await Promise.all([
@@ -1086,7 +1098,7 @@ async function renderRetail(){
    supabaseClient.from('retail_sales').select('*').order('created_at',{ascending:false}).limit(50)
   ]);
   if(pr.error)throw pr.error;if(sr.error)throw sr.error;
-  retailProducts=pr.data||[];
+  retailProducts=pr.data||[];writeV3Cache(V3_RETAIL_CACHE_PREFIX,{products:retailProducts});
   if(session.branch!=='All')$('retailBranch').value=session.branch;
   $('retailBranch').disabled=session.branch!=='All';
   const opts=retailProducts.filter(p=>p.active).map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' — '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+' available)</option>').join('');
@@ -1106,39 +1118,41 @@ async function renderRetail(){
  }
 }
 const V3_SALE_QUEUE_KEY='raysis_v3_sale_queue_v1';
+const V3_RETAIL_CACHE_PREFIX='raysis_v3_retail_cache_v2_';
+const V3_PHONE_CACHE_PREFIX='raysis_v3_phone_cache_v2_';
 let v3SaleSubmitting=false;
 let v3SaleQueuePromise=Promise.resolve();
-function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[]}catch(e){return [];}}
+function v3CacheKey(prefix){return prefix+(session?.userId||'guest')+'_'+(session?.branch||'none');}
+function readV3Cache(prefix){try{return JSON.parse(localStorage.getItem(v3CacheKey(prefix))||'null')}catch(e){return null;}}
+function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),JSON.stringify({...value,cachedAt:new Date().toISOString()}));return true}catch(e){return false;}}
+function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(e){return [];}}
 function writeV3SaleQueue(rows){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();}
+function v3UserQueue(){return readV3SaleQueue().filter(op=>op.userId===session?.userId&&(session.branch==='All'||op.branch===session.branch));}
+function v3ReservedRetail(productId){return v3UserQueue().filter(op=>op.type==='retail'&&Number(op.args.p_product_id)===Number(productId)&&['pending','sending'].includes(op.status)).reduce((n,op)=>n+Number(op.args.p_quantity||0),0);}
+function v3ReservedHandsets(){return new Set(v3UserQueue().filter(op=>op.type==='handset'&&['pending','sending'].includes(op.status)).map(op=>Number(op.args.p_device_id)));}
+function renderV3CacheStatus(){const host=$('v3OfflineCacheStatus');if(!host)return;const r=readV3Cache(V3_RETAIL_CACHE_PREFIX),p=readV3Cache(V3_PHONE_CACHE_PREFIX);const fmt=x=>x?.cachedAt?new Date(x.cachedAt).toLocaleString():'not cached';host.textContent='Retail catalogue: '+fmt(r)+' • Handset register: '+fmt(p)+' • Cache is scoped to this signed-in account and branch.';}
 function renderV3SaleQueue(){
- const host=$('v3SaleQueueTable');if(!host)return;
- const rows=readV3SaleQueue();
- host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='sending'?'partial':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry after correction</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';
+ const host=$('v3SaleQueueTable');if(!host)return;const rows=v3UserQueue();
+ host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='confirmed'?'paid':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry after review</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';renderV3CacheStatus();
 }
-async function retryV3SaleOperation(id){
- const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op)return;
- op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();
-}
+function v3PermanentSaleError(error){const code=String(error?.code||'');return (Number(error?.status)>=400&&Number(error?.status)<500)||['P0001','23514','23503','22P02','42501'].includes(code);}
+async function retryV3SaleOperation(id){const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);if(!op||op.userId!==session?.userId)return;op.status='pending';op.lastError='';writeV3SaleQueue(rows);await flushV3SaleQueue();}
 async function flushV3SaleQueue(){
- if(!cloudReady||!supabaseClient)return;
+ if(!cloudReady||!supabaseClient||!session)return;
  v3SaleQueuePromise=v3SaleQueuePromise.catch(()=>{}).then(async()=>{
   const rows=readV3SaleQueue();
   for(const op of rows){
-   if(!['pending','sending'].includes(op.status))continue;
+   if(op.userId!==session.userId||!['pending','sending'].includes(op.status))continue;
    op.status='sending';writeV3SaleQueue(rows);
    let response;
    try{response=await supabaseClient.rpc(op.rpc,{...op.args,p_client_operation_id:op.clientOperationId});}
    catch(e){op.status='pending';op.lastError=e.message||String(e);cloudReachable=false;setCloudStatus('Cloud: sale sync pending');writeV3SaleQueue(rows);break;}
    if(response.error){
-    op.status=response.error.status?'needs_attention':'pending';
-    op.lastError=response.error.message||'Cloud response was not confirmed';
+    op.status=v3PermanentSaleError(response.error)?'needs_attention':'pending';op.lastError=response.error.message||'Cloud response was not confirmed';
     if(op.status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');}
-    writeV3SaleQueue(rows);
-    if(op.status==='pending')break;
-    continue;
+    writeV3SaleQueue(rows);if(op.status==='pending')break;continue;
    }
-   const index=rows.findIndex(x=>x.id===op.id);if(index>=0)rows.splice(index,1);
-   writeV3SaleQueue(rows);
+   op.status='confirmed';op.lastError='Cloud sale ID '+response.data+' • stock updated';op.confirmedAt=new Date().toISOString();writeV3SaleQueue(rows);
   }
  });
  return v3SaleQueuePromise;
@@ -1306,20 +1320,26 @@ async function receiveRetailStock(){
  }catch(e){alert('Stock receipt failed: '+(e.message||e));}
 }
 async function sellRetailProduct(){
- if(!session||!cloudReady){alert('Retail sales require a connected cloud session.');return;}
+ if(!session){alert('Sign in before recording a sale.');return;}
  const id=Number($('retailSaleProduct').value),qty=Number($('retailSaleQty').value),customer=$('retailCustomer').value.trim(),phone=$('retailPhone').value.trim(),paid=Number($('retailPaid').value||0),method=$('retailPayment').value,reference=$('retailPaymentRef').value.trim();
  if(!id||!Number.isFinite(qty)||qty<=0||!customer||!Number.isFinite(paid)||paid<0){alert('Select a product and enter a valid quantity, customer and amount paid.');return;}
  if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the transaction reference and customer phone.');return;}
  if(v3SaleSubmitting){alert('A sale is already being submitted. Wait for its confirmation before starting another.');return;}
+ const product=readV3Cache(V3_RETAIL_CACHE_PREFIX)?.products?.find(p=>Number(p.id)===id&&p.active);
+ if(!product){alert('This product is not in the saved catalogue. Connect and refresh the retail page first.');return;}
+ const available=Number(product.quantity_on_hand)-v3ReservedRetail(id);
+ if(qty>available){alert('Only '+Math.max(0,available)+' units are available in the saved stock snapshot after local reservations.');return;}
+ const total=Number(product.selling_price)*qty;if(paid>total){alert('Amount paid cannot exceed the sale total.');return;}
  v3SaleSubmitting=true;
  try{
-  const op={id:crypto.randomUUID(),type:'retail',rpc:'record_retail_sale_idempotent',clientOperationId:crypto.randomUUID(),args:{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},status:'pending',createdAt:new Date().toISOString(),lastError:''};
-  const queue=readV3SaleQueue();queue.push(op);writeV3SaleQueue(queue);
+  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:product.branch_name,type:'retail',rpc:'record_retail_sale_idempotent',args:{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},meta:{receipt:'RYS-OFF-'+Date.now(),productName:product.product_name,sku:product.sku,unitPrice:Number(product.selling_price),total,quantity:qty,customer,phone,branch:product.branch_name},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const rows=readV3SaleQueue();rows.push(op);writeV3SaleQueue(rows);
   ['retailCustomer','retailPhone','retailPaymentRef'].forEach(k=>$(k).value='');$('retailPaid').value='0';$('retailSaleQty').value='1';
-  await flushV3SaleQueue();
-  const remaining=readV3SaleQueue().find(x=>x.id===op.id);
-  if(!remaining){await renderRetail();alert('Retail sale confirmed. Stock was deducted once.');}
-  else{alert(remaining.status==='needs_attention'?'Sale was rejected by the database: '+remaining.lastError+' No sale was recorded.':'The sale request is safely saved on this device, but cloud confirmation is pending. Do not enter it again; it will retry using the same operation ID.');}
+  if(cloudReady)await flushV3SaleQueue();
+  const current=readV3SaleQueue().find(x=>x.id===op.id);
+  if(current?.status==='needs_attention')alert('Sale needs review: '+current.lastError);
+  else alert('Retail sale captured. '+(cloudReady?'It has been sent for cloud confirmation.':'Saved offline with a local stock reservation; it will sync when internet returns.'));
+  if(cloudReady)await renderRetail();else renderRetailOffline();
  }finally{v3SaleSubmitting=false;}
 }
 
@@ -1376,8 +1396,18 @@ async function receivePhoneTransfer(id){
  catch(e){alert('Handset receipt failed: '+(e.message||e));}
 }
 
+function renderPhonesOffline(){
+ const cached=readV3Cache(V3_PHONE_CACHE_PREFIX);
+ if(!cached?.devices){$('phoneDevicesTable').innerHTML='<div class="note">No saved handset register for this account and branch. Connect once and open Retail & Electronics to cache it.</div>';return false;}
+ retailPhoneCatalogue=cached.catalogues||[];const devices=cached.devices.filter(d=>d.stock_status==='in_stock'&&(session.branch==='All'||d.current_branch===session.branch));
+ retailPhoneDevicesCache=devices;const reserved=v3ReservedHandsets(),available=devices.filter(d=>!reserved.has(Number(d.id)));
+ $('phoneSaleDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No cached handset available</option>';
+ $('phoneDevicesTable').innerHTML='<div class="note">Offline handset snapshot: '+esc(new Date(cached.cachedAt).toLocaleString())+'. Local reservations are not shared with other devices.</div><table><thead><tr><th>Inventory</th><th>Branch</th><th>Model</th><th>IMEI</th><th>Price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.imei1)+'</td><td>'+money(d.selling_price)+'</td><td>'+(reserved.has(Number(d.id))?'<span class="tag partial">Reserved here</span>':'<span class="tag paid">Available in cache</span>')+'</td></tr>').join('')+'</tbody></table>';
+ $('phoneSalesTable').innerHTML='<div class="note">Offline handset sales remain in the sync queue until confirmed by the server.</div>';return true;
+}
 async function renderPhones(){
- if(!session||!supabaseClient||!cloudReady)return;
+ if(!session)return;
+ if(!supabaseClient||!cloudReady){renderPhonesOffline();return;}
  $('phoneDevicesTable').textContent='Loading handset register…';
  try{
   const [cr,dr,sr,tr,svc]=await Promise.all([
@@ -1389,7 +1419,7 @@ async function renderPhones(){
   ]);
   if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;if(tr.error)throw tr.error;if(svc.error)throw svc.error;
   const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[],serviceCases=svc.data||[];
-  retailPhoneCatalogue=catalogues;
+  retailPhoneCatalogue=catalogues;writeV3Cache(V3_PHONE_CACHE_PREFIX,{catalogues,devices:devices.filter(d=>d.stock_status==='in_stock')});
   $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
   if(session.branch!=='All')$('phoneBranch').value=session.branch;
   $('phoneBranch').disabled=session.branch!=='All';
@@ -1452,20 +1482,24 @@ async function registerPhoneDevice(){
  }catch(e){alert('Handset registration failed: '+(e.message||e));}
 }
 async function sellPhoneDevice(){
- if(!session||!cloudReady){alert('Handset sales require a connected cloud session.');return;}
+ if(!session){alert('Sign in before recording a handset sale.');return;}
  const id=Number($('phoneSaleDevice').value),customer=$('phoneSaleCustomer').value.trim(),phone=$('phoneSalePhone').value.trim(),paid=Number($('phoneSalePaid').value||0),method=$('phoneSaleMethod').value,reference=$('phoneSaleRef').value.trim();
  if(!id||!customer||!Number.isFinite(paid)||paid<0){alert('Select an available handset, enter customer name and a valid payment amount.');return;}
  if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the reference and customer phone number.');return;}
  if(v3SaleSubmitting){alert('A sale is already being submitted. Wait for its confirmation before starting another.');return;}
+ const device=readV3Cache(V3_PHONE_CACHE_PREFIX)?.devices?.find(d=>Number(d.id)===id&&d.stock_status==='in_stock');
+ if(!device||v3ReservedHandsets().has(id)){alert('This handset is not available in the saved device snapshot or is already reserved on this device.');return;}
+ if(paid>Number(device.selling_price)){alert('Amount paid cannot exceed the handset selling price.');return;}
  v3SaleSubmitting=true;
  try{
-  const op={id:crypto.randomUUID(),type:'handset',rpc:'record_phone_sale_idempotent',clientOperationId:crypto.randomUUID(),args:{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},status:'pending',createdAt:new Date().toISOString(),lastError:''};
-  const queue=readV3SaleQueue();queue.push(op);writeV3SaleQueue(queue);
+  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:device.current_branch,type:'handset',rpc:'record_phone_sale_idempotent',args:{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null},meta:{receipt:'RYS-P-OFF-'+Date.now(),inventoryCode:device.inventory_code,brand:device.brand_snapshot,model:device.model_snapshot,imei:device.imei1,total:Number(device.selling_price),customer,phone,branch:device.current_branch},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const rows=readV3SaleQueue();rows.push(op);writeV3SaleQueue(rows);
   ['phoneSaleCustomer','phoneSalePhone','phoneSaleRef'].forEach(k=>$(k).value='');$('phoneSalePaid').value='0';
-  await flushV3SaleQueue();
-  const remaining=readV3SaleQueue().find(x=>x.id===op.id);
-  if(!remaining){await renderPhones();alert('Handset sale confirmed. The handset was marked sold once.');}
-  else{alert(remaining.status==='needs_attention'?'Handset sale was rejected by the database: '+remaining.lastError+' No sale was recorded.':'The handset sale request is safely saved on this device, but cloud confirmation is pending. Do not enter it again; it will retry using the same operation ID.');}
+  if(cloudReady)await flushV3SaleQueue();
+  const current=readV3SaleQueue().find(x=>x.id===op.id);
+  if(current?.status==='needs_attention')alert('Handset sale needs review: '+current.lastError);
+  else alert('Handset sale captured. '+(cloudReady?'It has been sent for cloud confirmation.':'Saved offline with this handset reserved on this device.'));
+  if(cloudReady)await renderPhones();else renderPhonesOffline();
  }finally{v3SaleSubmitting=false;}
 }
 let retailPhoneCatalogue=[];let retailPhoneDevicesCache=[];
