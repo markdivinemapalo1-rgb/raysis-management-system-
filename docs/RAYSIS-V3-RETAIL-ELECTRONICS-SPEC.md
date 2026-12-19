@@ -60,8 +60,7 @@ Implemented in development branch:
 - Weighted-average cost for new retail purchases, cost snapshots on retail and handset sales, and a branch-filtered gross-profit summary view.
 
 Not yet implemented or verified:
-- Multi-line purchase entry, handset purchasing and handset transfers.
-- Serialized handset supplier intake and branch transfers.
+- Multi-line purchase entry and serialized handset supplier intake/transfers.
 - Returns, warranty and repairs.
 - Retail sales integration with V2 payment ledger/cashbook.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
