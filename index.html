@@ -1041,6 +1041,7 @@ async function renderRetail(){
   $('retailProductsTable').innerHTML=retailProducts.length?'<table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Category</th><th>Price</th><th>In stock</th><th>Reorder at</th><th>Status</th></tr></thead><tbody>'+retailProducts.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+esc(p.category||'General')+'</td><td>'+money(p.selling_price)+'</td><td><b>'+Number(p.quantity_on_hand)+'</b></td><td>'+Number(p.reorder_level)+'</td><td>'+(p.active?(Number(p.quantity_on_hand)<=Number(p.reorder_level)?'<span class="tag partial">Reorder</span>':'<span class="tag paid">Active</span>'):'<span class="tag unpaid">Inactive</span>')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail products yet. Add the first product above.</div>';
   const sales=sr.data||[];
   $('retailSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Branch</th><th>Product</th><th>Qty</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.product_name)+'</td><td>'+Number(s.quantity)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail sales recorded yet.</div>';
+  await renderPhones();
  }catch(e){
   $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply supabase/migrations/202612190001_raysis_v3_retail_electronics.sql in Supabase SQL Editor, then refresh. '+esc(e.message||e)+'</div>';
   $('retailSalesTable').innerHTML='';
@@ -1078,6 +1079,74 @@ async function sellRetailProduct(){
  }catch(e){alert('Retail sale was not completed: '+(e.message||e));}
 }
 
+
+async function renderPhones(){
+ if(!session||!supabaseClient||!cloudReady)return;
+ $('phoneDevicesTable').textContent='Loading handset register…';
+ try{
+  const [cr,dr,sr]=await Promise.all([
+   supabaseClient.from('phone_catalogue').select('*').eq('active',true).order('brand'),
+   supabaseClient.from('phone_devices').select('*').order('created_at',{ascending:false}),
+   supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;
+  const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[];
+  $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
+  if(session.branch!=='All')$('phoneBranch').value=session.branch;
+  $('phoneBranch').disabled=session.branch!=='All';
+  const available=devices.filter(d=>d.stock_status==='in_stock');
+  $('phoneSaleDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
+  $('phoneDevicesTable').innerHTML=devices.length?'<table><thead><tr><th>Inventory ID</th><th>Branch</th><th>Model</th><th>RAM / storage</th><th>Colour</th><th>IMEI 1</th><th>IMEI 2</th><th>Serial</th><th>Cost</th><th>Selling price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.ram_snapshot||'—')+' / '+esc(d.storage_snapshot||'—')+'</td><td>'+esc(d.colour_snapshot||'—')+'</td><td>'+esc(d.imei1)+'</td><td>'+esc(d.imei2||'—')+'</td><td>'+esc(d.serial_number||'—')+'</td><td>'+money(d.purchase_price)+'</td><td>'+money(d.selling_price)+'</td><td><span class="tag '+(d.stock_status==='in_stock'?'paid':d.stock_status==='sold'?'unpaid':'partial')+'">'+esc(d.stock_status)+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">No individual handsets registered yet.</div>';
+  $('phoneSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Device</th><th>Branch</th><th>IMEI</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.brand)+' '+esc(s.model)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.imei1)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset sales yet.</div>';
+ }catch(e){
+  $('phoneDevicesTable').innerHTML='<div class="note">Phone registry tables are not ready. Apply the V3 migration and refresh. '+esc(e.message||e)+'</div>';
+  $('phoneSalesTable').innerHTML='';
+ }
+}
+async function savePhoneCatalogue(){
+ if(!session||!cloudReady)return;
+ const brand=$('phoneBrand').value.trim(),model=$('phoneModel').value.trim(),variant=$('phoneVariant').value.trim()||null,ram=$('phoneRam').value.trim()||null,storage=$('phoneStorage').value.trim()||null,colour=$('phoneColour').value.trim()||null;
+ if(!brand||!model){alert('Enter the phone brand and model.');return;}
+ try{
+  const {error}=await supabaseClient.from('phone_catalogue').insert({brand,model,variant_code:variant,ram,storage_capacity:storage,colour,created_by:session.userId});
+  if(error)throw error;
+  ['phoneBrand','phoneModel','phoneVariant','phoneRam','phoneStorage','phoneColour'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Phone model saved.');
+ }catch(e){alert('Phone model could not be saved: '+(e.message||e));}
+}
+async function registerPhoneDevice(){
+ if(!session||!cloudReady)return;
+ const catalogueId=Number($('phoneCatalogueSelect').value),catalogue=retailPhoneCatalogue.find(p=>Number(p.id)===catalogueId);
+ const branch=$('phoneBranch').value,imei1=$('phoneImei1').value.trim(),imei2=$('phoneImei2').value.trim()||null,serial=$('phoneSerial').value.trim()||null;
+ const cost=Number($('phonePurchasePrice').value||0),price=Number($('phoneSellingPrice').value);
+ if(!catalogueId||!catalogue||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(price)||price<0){alert('Select a model, enter a valid IMEI 1, purchase cost and selling price.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only register stock for your permitted branch.');return;}
+ try{
+  const {error}=await supabaseClient.from('phone_devices').insert({
+   catalogue_id:catalogueId,brand_snapshot:catalogue.brand,model_snapshot:catalogue.model,
+   ram_snapshot:catalogue.ram,storage_snapshot:catalogue.storage_capacity,colour_snapshot:catalogue.colour,
+   imei1,imei2,serial_number:serial,purchase_price:cost,selling_price:price,
+   supplier_name:$('phoneSupplier').value.trim()||null,supplier_reference:$('phoneSupplierRef').value.trim()||null,
+   receiving_branch:branch,current_branch:branch,created_by:session.userId
+  });
+  if(error)throw error;
+  ['phoneImei1','phoneImei2','phoneSerial','phonePurchasePrice','phoneSellingPrice','phoneSupplier','phoneSupplierRef'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Handset registered with a unique inventory ID. Duplicate IMEI or serial values are rejected by the database.');
+ }catch(e){alert('Handset registration failed: '+(e.message||e));}
+}
+async function sellPhoneDevice(){
+ if(!session||!cloudReady)return;
+ const id=Number($('phoneSaleDevice').value),customer=$('phoneSaleCustomer').value.trim(),phone=$('phoneSalePhone').value.trim(),paid=Number($('phoneSalePaid').value||0),method=$('phoneSaleMethod').value,reference=$('phoneSaleRef').value.trim();
+ if(!id||!customer||!Number.isFinite(paid)||paid<0){alert('Select an available handset, enter customer name and a valid payment amount.');return;}
+ if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the reference and customer phone number.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('record_phone_sale',{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null});
+  if(error)throw error;
+  ['phoneSaleCustomer','phoneSalePhone','phoneSaleRef'].forEach(k=>$(k).value='');$('phoneSalePaid').value='0';
+  await renderPhones();alert('Handset sale completed. Sale record ID: '+data+'. The handset is now marked sold and cannot be sold again.');
+ }catch(e){alert('Handset sale failed: '+(e.message||e));}
+}
+let retailPhoneCatalogue=[];
 // Initialize local records and restore an existing authenticated session.
 loadLocal();
 restoreSession();
