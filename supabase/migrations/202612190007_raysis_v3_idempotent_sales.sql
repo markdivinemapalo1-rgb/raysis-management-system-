@@ -9,7 +9,7 @@ alter table public.phone_sales
 
 create unique index if not exists retail_sales_client_operation_id_uidx
   on public.retail_sales(client_operation_id)
-  where client_operation_id is not null;
+  ;
 create unique index if not exists phone_sales_client_operation_id_uidx
   on public.phone_sales(client_operation_id)
   where client_operation_id is not null;
