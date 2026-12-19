@@ -199,7 +199,12 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 </div>
 <div class="note">Reporting basis: printing collections use the amount currently recorded as paid on print sales in the selected sale period. V3 collections use actual ledger payment dates in the selected period, including deposits and later payments on older V3 sales. V3 outstanding is the current balance on V3 sales created in the selected period.</div>
 <div class="panel">
-  <div class="panel">\n  <h2>V3 cash collections by payment method</h2>\n  <div id="v3CollectionBreakdown" class="tablewrap"></div>\n  <p class="muted">Actual V3 retail and handset ledger receipts by payment method and branch, based on payment date.</p>\n</div>\n<div class="panel">\n  <h2>Material consumption for this period</h2>
+  <h2>V3 cash collections by payment method</h2>
+  <div id="v3CollectionBreakdown" class="tablewrap"></div>
+  <p class="muted">Actual V3 retail and handset ledger receipts by payment method and branch, based on payment date.</p>
+</div>
+<div class="panel">
+  <h2>Material consumption for this period</h2>
   <div id="periodMaterialUsage" class="tablewrap"></div>
 </div>
 <div class="note">Sales are based on the transaction date. Collections use the amount currently recorded as paid. Profit is not shown because expenses and material purchase costs are not being tracked in this version.</div>
@@ -809,9 +814,16 @@ async function renderPerformance(){
   return '<tr><td><b>'+branch+'</b></td><td>'+ps.length+'</td><td>'+money(pt)+'</td><td>'+money(rt)+'</td><td>'+money(ht)+'</td><td><b>'+money(pt+rt+ht)+'</b></td><td>'+money(vp)+'</td><td>'+money(pp+vp)+'</td><td>'+money(ob)+'</td></tr>';
  }).join('')+'</tbody></table>'+(v3Available?'':'<div class="note">V3 finance data unavailable: '+esc(v3Error)+' Apply the V3 migrations and check branch permissions. Printing figures above remain available.</div>');
  const paymentMethods=['Cash','Airtel Money','Mobile Money','Bank transfer','Other'];
+ const knownMethods=paymentMethods.slice(0,-1).map(m=>m.toLowerCase());
  const paymentBreakdown=branches.map(branch=>{
   const rows=v3Payments.filter(p=>p.branch_name===branch);
-  const cells=paymentMethods.map(method=>{const amount=rows.filter(p=>String(p.payment_method||'').toLowerCase()===method.toLowerCase()).reduce((n,p)=>n+Number(p.amount||0),0);return '<td>'+money(amount)+'</td>';}).join('');
+  const cells=paymentMethods.map(method=>{
+   const amount=rows.filter(p=>{
+    const normalized=String(p.payment_method||'').trim().toLowerCase();
+    return method==='Other'?!knownMethods.includes(normalized):normalized===method.toLowerCase();
+   }).reduce((n,p)=>n+Number(p.amount||0),0);
+   return '<td>'+money(amount)+'</td>';
+  }).join('');
   return '<tr><td><b>'+branch+'</b></td>'+cells+'<td><b>'+money(rows.reduce((n,p)=>n+Number(p.amount||0),0))+'</b></td></tr>';
  }).join('');
  $('v3CollectionBreakdown').innerHTML='<table><thead><tr><th>Branch</th>'+paymentMethods.map(m=>'<th>'+m+'</th>').join('')+'<th>Total V3 receipts</th></tr></thead><tbody>'+paymentBreakdown+'</tbody></table>'+(v3Available?'':'<div class="note">V3 payment-method breakdown unavailable: '+esc(v3Error)+'</div>');
