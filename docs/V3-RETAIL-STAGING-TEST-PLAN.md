@@ -3,17 +3,17 @@
 Do not run these tests against live business data. Use a staging Supabase project and test accounts for CEO, Mansa and Chinsali.
 
 ## Database migration
-- [ ] Confirm the V2 combined-upgrade migration is applied and `public.capture_raysis_audit()` exists.
-- [ ] Apply `supabase/migrations/202612190001_raysis_v3_retail_electronics.sql`.
-- [ ] Confirm these tables exist: `retail_products`, `retail_stock_movements`, `retail_sales`, `phone_catalogue`, `phone_devices`, `phone_sales`.
-- [ ] Confirm RLS is enabled on all six tables.
-- [ ] Confirm retail RPCs and `record_phone_sale` are executable by authenticated users but not anon.
+- [ ] Confirm the V2 combined-upgrade migration is applied and public.capture_raysis_audit() exists.
+- [ ] Apply 202612190001_raysis_v3_retail_electronics.sql, then 202612190002_raysis_v3_purchasing_transfers.sql.
+- [ ] Confirm the V3 retail, handset, supplier, purchase, purchase-line and transfer tables exist.
+- [ ] Confirm RLS is enabled on all V3 tables.
+- [ ] Confirm retail, handset, purchase and transfer RPCs are executable by authenticated users but not anon.
 - [ ] Confirm no service-role key is present in browser files.
 
 ## Access isolation
-- [ ] CEO can read Mansa and Chinsali retail products, handset records and sales.
-- [ ] Mansa user can read only Mansa retail stock, devices and sales.
-- [ ] Chinsali user can read only Chinsali retail stock, devices and sales.
+- [ ] CEO can read Mansa and Chinsali retail products, handset records, purchases, transfers and sales.
+- [ ] Mansa user can read only Mansa retail stock, devices, purchases and sales, plus transfers involving Mansa.
+- [ ] Chinsali user can read only Chinsali retail stock, devices, purchases and sales, plus transfers involving Chinsali.
 - [ ] Mansa user cannot create or receive stock for Chinsali.
 - [ ] Chinsali user cannot create or receive stock for Mansa.
 - [ ] Unauthenticated and anon requests cannot read or mutate V3 tables.
@@ -26,6 +26,25 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Attempt to sell more than available; confirm the sale is rejected and stock is unchanged.
 - [ ] Attempt Airtel Money without customer phone/reference; confirm database rejects it.
 - [ ] Confirm a V3 retail audit row is written for product, movement and sale events.
+
+## Supplier purchasing
+- [ ] Create an active supplier and verify authenticated staff can read it.
+- [ ] Receive a multi-line purchase into Mansa with supplier invoice/reference and unit costs.
+- [ ] Confirm purchase header, line totals, supplier reference, stock increments and movement references agree.
+- [ ] Confirm invalid product IDs, products from another branch, zero/negative quantities and invalid costs are rejected.
+- [ ] Confirm Chinsali staff cannot receive a Mansa purchase and vice versa.
+- [ ] Verify purchase history is branch-scoped and CEO can see both branches.
+
+## Branch transfers
+- [ ] Create the same active SKU in both branches.
+- [ ] Create a draft transfer from Mansa to Chinsali; confirm no stock changes at draft.
+- [ ] Dispatch it; confirm source quantity decreases and a negative transfer movement is recorded.
+- [ ] Confirm destination quantity does not increase while the transfer is in transit.
+- [ ] Receive it as Chinsali; confirm destination quantity increases and a positive movement is recorded.
+- [ ] Attempt a second dispatch or second receipt; expect rejection.
+- [ ] Attempt dispatch with insufficient stock; expect rejection and unchanged balances.
+- [ ] Verify source users cannot receive for destination and destination users cannot dispatch for source.
+- [ ] Verify transfer history is visible to both involved branches and CEO.
 
 ## Serialized handset controls
 - [ ] Create a phone catalogue model with brand, model, RAM, storage and colour.
@@ -46,8 +65,8 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Existing V2 offline queue and retry behavior still works.
 - [ ] Existing CEO/Mansa/Chinsali permissions still pass.
 - [ ] Backup snapshot includes the V2 records and is retained securely.
-- [ ] No V2 production record is changed or deleted by the V3 migration.
+- [ ] No V2 production record is changed or deleted by the V3 migrations.
 - [ ] CEO signs off on the staging evidence before production deployment.
 
 ## Known V3 gaps
-Supplier purchase orders, transfers, returns, warranty/repair workflows, payment-ledger/cashbook integration, gross-profit reporting and offline retry for V3 retail/handset writes are not yet implemented. Do not use the first V3 slice as a complete retail accounting system.
+Handset supplier intake automation, handset transfers, returns, warranty/repair workflows, payment-ledger/cashbook integration, gross-profit reporting and offline retry for V3 retail/handset writes are not yet implemented. The browser UI for supplier purchasing and transfers is also pending; the new database workflows are callable RPCs only. Do not use the first V3 slices as a complete retail accounting system.
