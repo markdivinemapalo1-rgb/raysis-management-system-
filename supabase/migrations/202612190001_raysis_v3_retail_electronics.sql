@@ -138,6 +138,19 @@ begin
   return v_sale_id;
 end $$;
 
+-- Reuse the V2 database audit capture function for the new V3 retail records.
+drop trigger if exists raysis_audit_retail_products on public.retail_products;
+create trigger raysis_audit_retail_products after insert or update or delete on public.retail_products
+for each row execute function public.capture_raysis_audit();
+
+drop trigger if exists raysis_audit_retail_stock_movements on public.retail_stock_movements;
+create trigger raysis_audit_retail_stock_movements after insert or update or delete on public.retail_stock_movements
+for each row execute function public.capture_raysis_audit();
+
+drop trigger if exists raysis_audit_retail_sales on public.retail_sales;
+create trigger raysis_audit_retail_sales after insert or update or delete on public.retail_sales
+for each row execute function public.capture_raysis_audit();
+
 revoke all on function public.receive_retail_stock(bigint,numeric,text) from public, anon;
 revoke all on function public.record_retail_sale(bigint,numeric,text,text,numeric,text,text) from public, anon;
 grant execute on function public.receive_retail_stock(bigint,numeric,text) to authenticated;
