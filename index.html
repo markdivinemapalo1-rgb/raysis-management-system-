@@ -775,7 +775,7 @@ function downloadPerformanceCSV(){
  if(!session)return;
  const quote=value=>{
   let text=String(value??'');
-  if(/^[\\s\\u0000-\\u001f]*[=+@-]/.test(text))text="'"+text;
+  if(/^[\s\u0000-\u001f]*[=+@-]/.test(text))text="'"+text;
   return '"'+text.replace(/"/g,'""')+'"';
  };
  const lines=[];
@@ -813,8 +813,8 @@ async function renderPerformance(){
  if(cloudReady&&supabaseClient){
   const [rr,hr,pr]=await Promise.all([
    supabaseClient.from('retail_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.fromISO).lte('created_at',b.toISO),
-   supabaseClient.from('phone_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999'),
-   supabaseClient.from('v3_retail_payments').select('id,branch_name,sale_type,sale_id,amount,payment_method,created_at,reference_number').gte('created_at',b.from+'T00:00:00').lte('created_at',b.to+'T23:59:59.999')
+   supabaseClient.from('phone_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.fromISO).lte('created_at',b.toISO),
+   supabaseClient.from('v3_retail_payments').select('id,branch_name,sale_type,sale_id,amount,payment_method,created_at,reference_number').gte('created_at',b.fromISO).lte('created_at',b.toISO)
   ]);
   const err=[rr.error,hr.error,pr.error].find(Boolean);
   if(err){v3Available=false;v3Error=err.message||String(err);}else{retail=rr.data||[];handsets=hr.data||[];v3Payments=pr.data||[];}
