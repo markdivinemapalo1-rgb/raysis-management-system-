@@ -1325,6 +1325,15 @@ function renderV3PaymentQueue(){
  const rows=readV3PaymentQueue().filter(x=>x.userId===session?.userId&&(session.branch==='All'||x.branch===session.branch));
  host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Sale</th><th>Amount</th><th>Method</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(new Date(x.createdAt).toLocaleString())+'</td><td>'+esc(x.saleType)+' #'+Number(x.saleId)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.method)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.lastError||'Awaiting confirmation')+'</td><td>'+(x.status==='needs_attention'?'<button class="small" onclick="retryV3Payment(\''+esc(x.id)+'\')">Retry</button> <button class="small secondary" onclick="dismissV3Payment(\''+esc(x.id)+'\')">Remove</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 payment attempts.</div>';
 }
+// Keep queue status visible in every open tab on this browser profile.
+// The storage event fires in the other tabs when localStorage is changed.
+window.addEventListener('storage',event=>{
+ const changed=event.key;
+ if(changed===null||changed===V3_SALE_QUEUE_KEY)renderV3SaleQueue();
+ if(changed===null||changed===V3_PAYMENT_QUEUE_KEY)renderV3PaymentQueue();
+ if(changed===null||changed.startsWith(V3_RETAIL_CACHE_PREFIX)||changed.startsWith(V3_PHONE_CACHE_PREFIX))renderV3CacheStatus();
+});
+
 function dismissV3Payment(id){
  const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
  if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
