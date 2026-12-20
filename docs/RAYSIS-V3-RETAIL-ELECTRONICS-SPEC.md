@@ -71,12 +71,12 @@ Implemented in development branch:
 - Weighted-average cost for new retail purchases, cost snapshots on retail and handset sales, and a branch-filtered gross-profit summary view.
 
 Not yet implemented or verified:
-- Multi-line purchase entry and serialized handset supplier intake.
+- Rich receiving reconciliation for partial deliveries, supplier credit notes and invoice balance tracking.
 - Posting V3 payment ledger transactions into V2 cashbook/finance reports; service-case refund amounts are not yet posted to the ledger.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
 - Offline queue/idempotent retry for V3 retail and handset sales, plus additional V3 retail/handset payments, is implemented in the browser; retries occur when the app is reopened or connectivity returns. Other workflows such as supplier purchases, transfers and service cases are not fully offline queued.
 - Live Supabase migration execution, real-account branch-isolation tests (including migration 008), concurrent sale/payment/purchase tests, end-to-end offline tests on multiple devices, backup/restore evidence and production deployment.
-- V3 additional payments are not yet posted into the V2 cashbook; historical inventory/sales costing needs reconciliation, and serialized handset intake now has a dedicated multi-line supplier/purchase workflow in migration 008.
+- V3 additional payments are not yet posted into the V2 cashbook; historical inventory/sales costing needs reconciliation.
 - Refund amounts on service cases are informational only; actual refund/payment posting is not implemented.
 
 Do not mark V3 release acceptance complete until every item is tested in staging and approved for production.
