@@ -31,7 +31,7 @@ Phase-2 database workflow includes a supplier directory, branch-specific purchas
 
 ## 6. Retail sales
 
-Retail accessory sales validate stock server-side, record receipts and deduct quantities atomically. Handset sales select a specific physical device, capture its identity, record the sale and mark the device sold in one transaction. Retail and handset sales snapshot cost of goods at sale time. A branch-level profit view reports revenue, cash collected, outstanding balance, cost of goods and gross profit. The V3 retail/handset payment ledger supports initial deposits and additional payments with idempotent retries. It remains separate from the V2 print-job payment ledger and cashbook; unified cashbook posting is pending.
+Retail accessory sales validate stock server-side, record receipts and deduct quantities atomically. Handset sales select a specific physical device, capture its identity, record the sale and mark the device sold in one transaction. Retail and handset sales snapshot cost of goods at sale time. A branch-level profit view reports revenue, cash collected, outstanding balance, cost of goods and gross profit. The V3 retail/handset payment ledger supports initial deposits and additional payments with idempotent retries. Migration 009 adds a read-only unified cashbook view that reports V2 print and V3 retail/handset payment rows together without copying or merging the underlying ledgers.
 
 ## 7. Branch transfers
 
@@ -43,7 +43,7 @@ Maintain warranty provider/terms, start and end dates, customer and sale referen
 
 ## 9. V3 payment ledger
 
-Migration 006 creates a separate V3 payment ledger for retail accessory and handset sales. Initial deposits are captured automatically when each sale is inserted; later payments use an authenticated, branch-checked RPC with a client operation ID, sale-row locking, outstanding-balance validation and duplicate-retry protection. The V3 ledger records payment method, reference, receiver and timestamp. It is not yet posted into the V2 print-job payment table or cashbook/finance reports.
+Migration 006 creates a separate V3 payment ledger for retail accessory and handset sales. Initial deposits are captured automatically when each sale is inserted; later payments use an authenticated, branch-checked RPC with a client operation ID, sale-row locking, outstanding-balance validation and duplicate-retry protection. The V3 ledger records payment method, reference, receiver and timestamp. Migration 009 exposes these rows alongside V2 print payments in the unified cashbook report. The view is read-only and does not post V3 rows into the V2 payment table.
 
 ## 10. Warranty, returns and repairs
 
@@ -72,11 +72,11 @@ Implemented in development branch:
 
 Not yet implemented or verified:
 - Rich receiving reconciliation for partial deliveries, supplier credit notes and invoice balance tracking.
-- Posting V3 payment ledger transactions into V2 cashbook/finance reports; service-case refund amounts are not yet posted to the ledger.
+- Service-case refund amounts are not yet posted to the payment ledger.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
 - Offline queue/idempotent retry for V3 retail and handset sales, plus additional V3 retail/handset payments, is implemented in the browser; retries occur when the app is reopened or connectivity returns. Other workflows such as supplier purchases, transfers and service cases are not fully offline queued.
 - Live Supabase migration execution, real-account branch-isolation tests (including migration 008), concurrent sale/payment/purchase tests, end-to-end offline tests on multiple devices, backup/restore evidence and production deployment.
-- V3 additional payments are not yet posted into the V2 cashbook; historical inventory/sales costing needs reconciliation.
+- Historical inventory/sales costing needs reconciliation.
 - Refund amounts on service cases are informational only; actual refund/payment posting is not implemented.
 
 Do not mark V3 release acceptance complete until every item is tested in staging and approved for production.
