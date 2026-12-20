@@ -166,6 +166,10 @@ if "supabaseClient.rpc('receive_phone_purchase'" not in app:
     fail("Handset intake must call the atomic receive_phone_purchase RPC")
 if "phonePurchasesTable" not in app or "phoneSuppliersTable" not in app:
     fail("Handset supplier and purchase history views are required")
+if "raysis_v3_phone_purchase_pending_" not in app or "payload:payloadText" not in app:
+    fail("Handset purchase retries must persist the operation ID and exact payload before sending")
+if "localStorage.removeItem(pendingKey)" not in app:
+    fail("Confirmed or rejected handset purchase operations must clear the local retry marker")
 
 
 print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
