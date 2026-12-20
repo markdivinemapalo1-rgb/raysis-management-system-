@@ -1734,7 +1734,7 @@ async function receivePhonePurchase(){
    p_purchase_date:purchaseDate,p_notes:$('phonePurchaseNotes').value.trim()||null,
    p_items:[item],p_client_operation_id:operationId
   });
-  if(error)throw error;
+  if(error){localStorage.removeItem(pendingKey);throw error;}
   localStorage.removeItem(pendingKey);
   ['phonePurchaseInvoice','phonePurchaseImei1','phonePurchaseImei2','phonePurchaseSerial','phonePurchaseCost','phonePurchaseSelling','phonePurchaseNotes'].forEach(id=>$(id).value='');
   await renderPhones();alert('Handset received and purchase saved. Purchase record ID: '+data);
