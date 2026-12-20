@@ -334,7 +334,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="formgrid"><div class="field span3"><label>Purchase notes</label><input id="phonePurchaseNotes" placeholder="Condition, delivery details or other notes"></div>
 </div><div class="actions"><button id="receivePhonePurchaseBtn" onclick="receivePhonePurchase()">Receive handsets & save purchase</button></div>
 <div id="phonePurchasesTable" class="tablewrap"></div></div>
-<div class="panel"><h2>Register individual handset</h2><p class="muted">Every physical phone gets its own inventory code and unique IMEI / serial record.</p>
+<div class="panel"><h2>Register existing opening handset (manual)</h2><p class="muted">Use the supplier purchase intake above for new purchases. This manual register is retained only for opening-stock migration or correction workflows.</p>
 <div class="formgrid">
 <div class="field"><label>Phone model / variant</label><select id="phoneCatalogueSelect"></select></div>
 <div class="field"><label>Receiving branch</label><select id="phoneBranch"><option>Mansa</option><option>Chinsali</option></select></div>
@@ -1652,6 +1652,7 @@ async function renderPhones(){
   if(phoneSupplierResult.error)throw phoneSupplierResult.error;if(phonePurchaseResult.error)throw phonePurchaseResult.error;
   const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[],serviceCases=svc.data||[];
   const phoneSuppliers=phoneSupplierResult.data||[],phonePurchases=phonePurchaseResult.data||[];
+  retailPhoneCatalogue=catalogues;
   $('phonePurchaseSupplier').innerHTML=phoneSuppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Register a supplier first</option>';
   if(!$('phonePurchaseItemsRows').querySelector('.phone-purchase-row'))addPhonePurchaseItemRow();else refreshPhonePurchaseItemCatalogueOptions();
   if(session.branch!=='All'){$('phonePurchaseBranch').value=session.branch;$('phonePurchaseBranch').disabled=true;}else $('phonePurchaseBranch').disabled=false;
