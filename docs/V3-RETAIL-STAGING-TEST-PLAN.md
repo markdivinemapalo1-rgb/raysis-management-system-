@@ -172,6 +172,21 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Confirm all case and device status changes create audit entries.
 - [ ] Confirm branch users cannot open or update cases for another branch.
 
+## Handset supplier intake and purchasing (Migration 008)
+- [ ] Register an active handset supplier and confirm the shared supplier directory refreshes.
+- [ ] Attempt to register a blank supplier name; expect client-side rejection.
+- [ ] Record a handset purchase with supplier, invoice, purchase date, receiving branch, model, IMEI 1, optional IMEI 2/serial, cost and selling price.
+- [ ] Confirm the purchase header, purchase item and individual phone device are created together and the device is in stock at the receiving branch.
+- [ ] Confirm the purchase reference, supplier invoice, branch, item count and total acquisition cost appear in purchase history.
+- [ ] Attempt a duplicate IMEI 1, IMEI 2 cross-match, duplicate serial or duplicate identifier within one batch; expect the entire transaction to roll back.
+- [ ] Attempt invalid model, inactive supplier, negative price, malformed IMEI, future purchase date and empty item list; expect rejection with no partial handset record.
+- [ ] Confirm a branch user cannot receive into the other branch; CEO can select either branch.
+- [ ] Retry the exact same purchase operation after an uncertain network response; confirm the same purchase ID is returned and stock is not duplicated.
+- [ ] Reuse the same operation ID with a changed payload; expect rejection.
+- [ ] Confirm anonymous users cannot execute the purchase RPC and branch users cannot read another branch's purchase history.
+- [ ] Confirm purchase header, supplier and device audit events are recorded.
+- [ ] Confirm supplier purchase receiving is online-only; do not assume offline purchase queue support.
+
 ## Serialized handset controls
 - [ ] Create a phone catalogue model with brand, model, RAM, storage and colour.
 - [ ] Register a handset with IMEI 1 and optional IMEI 2.
@@ -195,4 +210,4 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] CEO signs off on the staging evidence before production deployment.
 
 ## Known V3 gaps
-Handset supplier intake automation and historical opening-cost reconciliation remain outstanding. The V3 payment ledger is included in the main branch performance/financial report but remains a separate source ledger; it is not merged into the V2 print-job payments table or V2 cashbook. The report uses V3 sale creation dates for revenue, actual V3 payment timestamps for collections, and current outstanding balances for V3 sales created during the selected period. Offline stock reservations are device-local; sales made on other devices while disconnected can cause a later server-side rejection that requires staff review. Return-case refund amounts remain informational and are not posted as payment/refund transactions. Multi-line purchase entry and richer receiving reconciliation remain future improvements. Do not use the branch for live business until all migrations, RLS checks and staging acceptance tests pass.
+Historical opening-cost reconciliation remains outstanding. The initial handset supplier intake workflow is implemented in migration 008, with one handset per purchase record in the current screen; multi-line receiving remains a future improvement. The V3 payment ledger is included in the main branch performance/financial report but remains a separate source ledger; it is not merged into the V2 print-job payments table or V2 cashbook. The report uses V3 sale creation dates for revenue, actual V3 payment timestamps for collections, and current outstanding balances for V3 sales created during the selected period. Offline stock reservations are device-local; sales made on other devices while disconnected can cause a later server-side rejection that requires staff review. Return-case refund amounts remain informational and are not posted as payment/refund transactions. Multi-line purchase entry and richer receiving reconciliation remain future improvements. The current handset intake screen records one serialized handset per purchase; the database RPC accepts a JSON array so the UI can be expanded to multi-line receiving later. Do not use the branch for live business until all migrations, RLS checks and staging acceptance tests pass.
