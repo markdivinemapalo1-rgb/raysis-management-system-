@@ -61,4 +61,6 @@ where exists (
 revoke all on public.raysis_unified_cashbook from public,anon;
 grant select on public.raysis_unified_cashbook to authenticated;
 
+notify pgrst, 'reload schema';
+
 commit;
