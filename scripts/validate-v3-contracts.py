@@ -21,6 +21,7 @@ EXPECTED_MIGRATIONS = [
     "202612190005_raysis_v3_handset_after_sales.sql",
     "202612190006_raysis_v3_retail_payment_ledger.sql",
     "202612190007_raysis_v3_idempotent_sales.sql",
+    "202612200001_raysis_v3_phone_supplier_intake.sql",
 ]
 
 def fail(message: str) -> None:
@@ -73,6 +74,7 @@ required_rpcs = [
     "v3_record_additional_retail_payment",
     "create_phone_transfer",
     "open_phone_service_case",
+    "receive_phone_purchase",
 ]
 for rpc in required_rpcs:
     if not re.search(rf"create\s+or\s+replace\s+function\s+public\.{rpc}\s*\(", all_sql, re.I):
@@ -138,6 +140,32 @@ if "const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.br
 if app.count("if(!sameSyncSession())break;") < 4:
     fail("V3 queue flushes must recheck the session after asynchronous server responses")
 
+# Handset supplier intake must remain atomic, branch-scoped and auditable.
+phone_intake_sql = migration_text["202612200001_raysis_v3_phone_supplier_intake.sql"]
+for required in [
+    "create table if not exists public.phone_suppliers",
+    "create table if not exists public.phone_purchases",
+    "create table if not exists public.phone_purchase_items",
+    "create or replace function public.receive_phone_purchase(",
+    "client_operation_id uuid not null unique",
+    "payload_hash text not null",
+    "phone_purchases_select_branch",
+    "phone_purchase_items_select_branch",
+    "phone_suppliers_select_auth",
+    "phone_devices_imei1_uidx",
+    "Duplicate IMEI or serial within this purchase",
+    "Branch access denied",
+    "capture_raysis_phone_purchase_audit",
+    "grant execute on function public.receive_phone_purchase(bigint,text,text,date,text,jsonb,uuid) to authenticated",
+]:
+    if required.lower() not in phone_intake_sql.lower():
+        fail(f"Handset supplier intake migration is missing required contract: {required}")
+if "function savePhoneSupplier()" not in app or "function receivePhonePurchase()" not in app:
+    fail("Handset supplier registration and purchase intake UI handlers are required")
+if "supabaseClient.rpc('receive_phone_purchase'" not in app:
+    fail("Handset intake must call the atomic receive_phone_purchase RPC")
+if "phonePurchasesTable" not in app or "phoneSuppliersTable" not in app:
+    fail("Handset supplier and purchase history views are required")
 
 
 print(f"PASS: all {len(EXPECTED_MIGRATIONS)} V3 migrations are present")
