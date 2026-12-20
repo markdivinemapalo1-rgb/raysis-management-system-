@@ -315,6 +315,29 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Storage</label><input id="phoneStorage" placeholder="e.g. 128 GB"></div>
 <div class="field"><label>Colour</label><input id="phoneColour" placeholder="e.g. Black"></div>
 </div><div class="actions"><button onclick="savePhoneCatalogue()">Save phone model</button></div></div>
+<div class="panel"><h2>Handset suppliers</h2><p class="muted">Maintain the shared supplier directory. Purchases and received stock remain branch-specific.</p>
+<div class="formgrid">
+<div class="field"><label>Supplier name</label><input id="phoneSupplierName" placeholder="Supplier / company name"></div>
+<div class="field"><label>Contact person</label><input id="phoneSupplierContact"></div>
+<div class="field"><label>Phone</label><input id="phoneSupplierPhone"></div>
+<div class="field"><label>Email</label><input id="phoneSupplierEmail" type="email"></div>
+<div class="field span2"><label>Address / location</label><input id="phoneSupplierAddress"></div>
+</div><div class="actions"><button onclick="savePhoneSupplier()">Save supplier</button></div><div id="phoneSuppliersTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Receive handset purchase</h2><p class="muted">Record the supplier invoice and receive a serialized handset into one branch. The purchase and stock record are created together; duplicate IMEIs or invalid details reject the entire transaction. This first screen receives one handset per purchase record.</p>
+<div class="formgrid">
+<div class="field"><label>Supplier</label><select id="phonePurchaseSupplier"></select></div>
+<div class="field"><label>Receiving branch</label><select id="phonePurchaseBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>Supplier invoice / reference</label><input id="phonePurchaseInvoice"></div>
+<div class="field"><label>Purchase date</label><input id="phonePurchaseDate" type="date"></div>
+<div class="field span2"><label>Phone model</label><select id="phonePurchaseCatalogue"></select></div>
+<div class="field"><label>IMEI 1</label><input id="phonePurchaseImei1" inputmode="numeric"></div>
+<div class="field"><label>IMEI 2 (optional)</label><input id="phonePurchaseImei2" inputmode="numeric"></div>
+<div class="field"><label>Serial number (optional)</label><input id="phonePurchaseSerial"></div>
+<div class="field"><label>Unit purchase cost (K)</label><input id="phonePurchaseCost" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Selling price (K)</label><input id="phonePurchaseSelling" type="number" min="0" step="0.01"></div>
+<div class="field span3"><label>Purchase notes</label><input id="phonePurchaseNotes" placeholder="Condition, delivery details or other notes"></div>
+</div><div class="actions"><button id="receivePhonePurchaseBtn" onclick="receivePhonePurchase()">Receive handset & save purchase</button></div>
+<div id="phonePurchasesTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Register individual handset</h2><p class="muted">Every physical phone gets its own inventory code and unique IMEI / serial record.</p>
 <div class="formgrid">
 <div class="field"><label>Phone model / variant</label><select id="phoneCatalogueSelect"></select></div>
@@ -1620,15 +1643,24 @@ async function renderPhones(){
  if(!supabaseClient||!cloudReady){renderPhonesOffline();return;}
  $('phoneDevicesTable').textContent='Loading handset register…';
  try{
-  const [cr,dr,sr,tr,svc]=await Promise.all([
+  const [cr,dr,sr,tr,svc,phoneSupplierResult,phonePurchaseResult]=await Promise.all([
    supabaseClient.from('phone_catalogue').select('*').eq('active',true).order('brand'),
    supabaseClient.from('phone_devices').select('*').order('created_at',{ascending:false}),
    supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(50),
    supabaseClient.from('phone_transfers').select('*').order('created_at',{ascending:false}).limit(50),
-   supabaseClient.from('phone_service_cases').select('*').order('opened_at',{ascending:false}).limit(50)
+   supabaseClient.from('phone_service_cases').select('*').order('opened_at',{ascending:false}).limit(50),
+   supabaseClient.from('phone_suppliers').select('*').eq('active',true).order('supplier_name'),
+   supabaseClient.from('phone_purchases').select('*').order('purchase_date',{ascending:false}).limit(50)
   ]);
   if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;if(tr.error)throw tr.error;if(svc.error)throw svc.error;
+  if(phoneSupplierResult.error)throw phoneSupplierResult.error;if(phonePurchaseResult.error)throw phonePurchaseResult.error;
   const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[],serviceCases=svc.data||[];
+  const phoneSuppliers=phoneSupplierResult.data||[],phonePurchases=phonePurchaseResult.data||[];
+  $('phonePurchaseSupplier').innerHTML=phoneSuppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Register a supplier first</option>';
+  $('phonePurchaseCatalogue').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
+  if(session.branch!=='All'){$('phonePurchaseBranch').value=session.branch;$('phonePurchaseBranch').disabled=true;}else $('phonePurchaseBranch').disabled=false;
+  $('phoneSuppliersTable').innerHTML=phoneSuppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th></tr></thead><tbody>'+phoneSuppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+esc(s.email||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset suppliers registered yet.</div>';
+  $('phonePurchasesTable').innerHTML=phonePurchases.length?'<table><thead><tr><th>Date</th><th>Purchase ref</th><th>Supplier invoice</th><th>Branch</th><th>Items</th><th>Total cost</th></tr></thead><tbody>'+phonePurchases.map(p=>'<tr><td>'+esc(p.purchase_date)+'</td><td>'+esc(p.purchase_reference)+'</td><td>'+esc(p.supplier_invoice||'—')+'</td><td>'+esc(p.branch_name)+'</td><td>'+Number(p.item_count)+'</td><td>'+money(p.total_cost)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset purchases recorded yet.</div>';
   retailPhoneCatalogue=catalogues;writeV3Cache(V3_PHONE_CACHE_PREFIX,{catalogues,devices:devices.filter(d=>d.stock_status==='in_stock')});
   $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
   if(session.branch!=='All')$('phoneBranch').value=session.branch;
@@ -1660,6 +1692,46 @@ async function renderPhones(){
   $('phoneDevicesTable').innerHTML='<div class="note">Phone registry tables are not ready. Apply the V3 migrations and refresh. '+esc(e.message||e)+'</div>';
   $('phoneSalesTable').innerHTML='';
  }
+}
+async function savePhoneSupplier(){
+ if(!session||!cloudReady){alert('Connect to the internet and sign in to manage handset suppliers.');return;}
+ const supplier_name=$('phoneSupplierName').value.trim();
+ if(!supplier_name){alert('Enter the supplier name.');return;}
+ try{
+  const {error}=await supabaseClient.from('phone_suppliers').insert({
+   supplier_name,contact_person:$('phoneSupplierContact').value.trim()||null,
+   phone:$('phoneSupplierPhone').value.trim()||null,email:$('phoneSupplierEmail').value.trim()||null,
+   address:$('phoneSupplierAddress').value.trim()||null,created_by:session.userId
+  });
+  if(error)throw error;
+  ['phoneSupplierName','phoneSupplierContact','phoneSupplierPhone','phoneSupplierEmail','phoneSupplierAddress'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Handset supplier saved.');
+ }catch(e){alert('Supplier could not be saved: '+(e.message||e));}
+}
+let phonePurchaseSubmitting=false;
+async function receivePhonePurchase(){
+ if(!session||!cloudReady){alert('Handset purchases require an internet connection.');return;}
+ if(phonePurchaseSubmitting){alert('A handset purchase is already being submitted.');return;}
+ const supplierId=Number($('phonePurchaseSupplier').value),branch=$('phonePurchaseBranch').value;
+ const catalogueId=Number($('phonePurchaseCatalogue').value),imei1=$('phonePurchaseImei1').value.trim(),imei2=$('phonePurchaseImei2').value.trim(),serial=$('phonePurchaseSerial').value.trim();
+ const cost=Number($('phonePurchaseCost').value),selling=Number($('phonePurchaseSelling').value);
+ const purchaseDate=$('phonePurchaseDate').value||new Date().toISOString().slice(0,10);
+ if(!supplierId||!catalogueId||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(selling)||selling<0){alert('Choose a supplier and model, enter a valid IMEI 1, and provide both prices.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive stock for your permitted branch.');return;}
+ const operationId=crypto.randomUUID();
+ const item={catalogue_id:catalogueId,imei1,imei2,serial_number:serial||null,purchase_price:cost,selling_price:selling};
+ phonePurchaseSubmitting=true;$('receivePhonePurchaseBtn').disabled=true;
+ try{
+  const {data,error}=await supabaseClient.rpc('receive_phone_purchase',{
+   p_supplier_id:supplierId,p_branch_name:branch,p_supplier_invoice:$('phonePurchaseInvoice').value.trim()||null,
+   p_purchase_date:purchaseDate,p_notes:$('phonePurchaseNotes').value.trim()||null,
+   p_items:[item],p_client_operation_id:operationId
+  });
+  if(error)throw error;
+  ['phonePurchaseInvoice','phonePurchaseImei1','phonePurchaseImei2','phonePurchaseSerial','phonePurchaseCost','phonePurchaseSelling','phonePurchaseNotes'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Handset received and purchase saved. Purchase record ID: '+data);
+ }catch(e){alert('Purchase was not received. No partial stock should be created: '+(e.message||e));}
+ finally{phonePurchaseSubmitting=false;$('receivePhonePurchaseBtn').disabled=false;}
 }
 async function savePhoneCatalogue(){
  if(!session||!cloudReady)return;
