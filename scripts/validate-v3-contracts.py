@@ -22,6 +22,7 @@ EXPECTED_MIGRATIONS = [
     "202612190006_raysis_v3_retail_payment_ledger.sql",
     "202612190007_raysis_v3_idempotent_sales.sql",
     "202612200001_raysis_v3_phone_supplier_intake.sql",
+    "202612200002_raysis_v3_unified_cashbook.sql",
 ]
 
 def fail(message: str) -> None:
@@ -141,6 +142,28 @@ if app.count("if(!sameSyncSession())break;") < 4:
     fail("V3 queue flushes must recheck the session after asynchronous server responses")
 
 # Handset supplier intake must remain atomic, branch-scoped and auditable.
+cashbook_sql = migration_text["202612200002_raysis_v3_unified_cashbook.sql"]
+for required in [
+    "create or replace view public.raysis_unified_cashbook",
+    "security_invoker=true",
+    "'V2_PRINT'::text as source_system",
+    "'V3_RETAIL'",
+    "'V3_HANDSET'",
+    "union all",
+    "viewer.role='ceo' or viewer.branch_name=s.branch_name",
+    "viewer.role='ceo' or viewer.branch_name=p.branch_name",
+    "revoke all on public.raysis_unified_cashbook from public,anon",
+    "grant select on public.raysis_unified_cashbook to authenticated",
+]:
+    if required.lower() not in cashbook_sql.lower():
+        fail(f"Unified cashbook migration is missing required contract: {required}")
+if "raysis_unified_cashbook" not in app or "payment_date" not in app:
+    fail("Finance report must query the unified cashbook by actual payment date")
+if "id='unifiedCashbookTable'" not in app:
+    fail("Unified cashbook table container is missing")
+if "['Unified cashbook','unifiedCashbookTable']" not in app:
+    fail("Unified cashbook must be included in the report CSV export")
+
 phone_intake_sql = migration_text["202612200001_raysis_v3_phone_supplier_intake.sql"]
 for required in [
     "create table if not exists public.phone_suppliers",
