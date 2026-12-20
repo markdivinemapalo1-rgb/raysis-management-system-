@@ -123,3 +123,20 @@ from pg_policies
 where schemaname='public'
  and tablename in ('phone_suppliers','phone_purchases','phone_purchase_items')
 order by tablename,policyname;
+
+
+-- 9) Unified cashbook: one row per V2/V3 ledger payment, invoker permissions,
+-- branch-filtered by the signed-in profile. No payment rows are copied between ledgers.
+select
+  to_regclass('public.raysis_unified_cashbook') is not null as unified_cashbook_exists,
+  has_table_privilege('anon','public.raysis_unified_cashbook','select') as anon_can_read_cashbook,
+  has_table_privilege('authenticated','public.raysis_unified_cashbook','select') as authenticated_can_read_cashbook;
+
+select c.relname as view_name,
+       c.reloptions,
+       pg_get_viewdef(c.oid,true) as view_definition
+from pg_class c
+join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public'
+  and c.relname='raysis_unified_cashbook'
+  and c.relkind='v';
