@@ -1718,8 +1718,15 @@ async function receivePhonePurchase(){
  const purchaseDate=$('phonePurchaseDate').value||new Date().toISOString().slice(0,10);
  if(!supplierId||!catalogueId||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(selling)||selling<0){alert('Choose a supplier and model, enter a valid IMEI 1, and provide both prices.');return;}
  if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive stock for your permitted branch.');return;}
- const operationId=crypto.randomUUID();
- const item={catalogue_id:catalogueId,imei1,imei2,serial_number:serial||null,purchase_price:cost,selling_price:selling};
+ const item={catalogue_id:catalogueId,imei1,imei2:imei2||null,serial_number:serial||null,purchase_price:cost,selling_price:selling};
+ const purchasePayload={supplierId,branch,supplierInvoice:$('phonePurchaseInvoice').value.trim()||null,purchaseDate,notes:$('phonePurchaseNotes').value.trim()||null,item};
+ const payloadText=JSON.stringify(purchasePayload),pendingKey='raysis_v3_phone_purchase_pending_'+session.userId+'_'+branch;
+ let pendingPurchase=null;
+ try{pendingPurchase=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch(_){pendingPurchase=null;}
+ if(pendingPurchase&&pendingPurchase.payload!==payloadText){alert('A previous handset purchase is awaiting confirmation. Restore its exact details and retry before starting a different purchase.');return;}
+ const operationId=pendingPurchase?.operationId||crypto.randomUUID();
+ // Persist the operation ID and exact payload before the network request so an uncertain retry cannot receive stock twice.
+ localStorage.setItem(pendingKey,JSON.stringify({operationId,payload:payloadText,savedAt:new Date().toISOString()}));
  phonePurchaseSubmitting=true;$('receivePhonePurchaseBtn').disabled=true;
  try{
   const {data,error}=await supabaseClient.rpc('receive_phone_purchase',{
@@ -1728,9 +1735,10 @@ async function receivePhonePurchase(){
    p_items:[item],p_client_operation_id:operationId
   });
   if(error)throw error;
+  localStorage.removeItem(pendingKey);
   ['phonePurchaseInvoice','phonePurchaseImei1','phonePurchaseImei2','phonePurchaseSerial','phonePurchaseCost','phonePurchaseSelling','phonePurchaseNotes'].forEach(id=>$(id).value='');
   await renderPhones();alert('Handset received and purchase saved. Purchase record ID: '+data);
- }catch(e){alert('Purchase was not received. No partial stock should be created: '+(e.message||e));}
+ }catch(e){alert('Purchase confirmation is uncertain or failed. Keep these exact details and retry; the same operation ID will prevent duplicate receiving. '+(e.message||e));}
  finally{phonePurchaseSubmitting=false;$('receivePhonePurchaseBtn').disabled=false;}
 }
 async function savePhoneCatalogue(){
