@@ -35,7 +35,11 @@ Only do this if the V2 prerequisite is genuinely missing and the existing V2 bas
 
 Other V2 migrations in the folder are separate V2 features; do not apply them as part of this V3 sequence unless their own feature rollout requires them.
 
-## 4. Apply the seven V3 migrations one at a time
+## 4. Confirm V2 payment-ledger prerequisites
+
+Migration 009 (unified cashbook) reads individual V2 payment rows. Before applying it, confirm the staging project has the V2 payment-ledger schema, including `payments.reference_number`, `payments.customer_phone`, `payments.created_at` and `payments.client_operation_id`. The V2 combined-upgrade migration supplies the operation ID; the V2 payment-ledger and Airtel manual-reconciliation migrations supply the payment ledger behavior and customer phone field. If these prerequisites are missing, stop and review the relevant V2 migrations separately before continuing. Do not apply them to production as part of this V3 staging exercise.
+
+## 5. Apply the nine V3 migrations one at a time
 
 For each file below:
 1. Open the file from branch `raysis-v3-retail-electronics`.
@@ -53,6 +57,8 @@ Run in this exact order:
 5. `supabase/migrations/202612190005_raysis_v3_handset_after_sales.sql`
 6. `supabase/migrations/202612190006_raysis_v3_retail_payment_ledger.sql`
 7. `supabase/migrations/202612190007_raysis_v3_idempotent_sales.sql`
+8. `supabase/migrations/202612200001_raysis_v3_phone_supplier_intake.sql`
+9. `supabase/migrations/202612200002_raysis_v3_unified_cashbook.sql`
 
 Do not combine all seven into one large paste. Running each separately makes the first failing migration clear and prevents continuing after an error. Each migration contains its own transaction.
 
@@ -62,9 +68,9 @@ If a migration returns an error:
 - Copy the full error message and the migration filename.
 - Do not manually delete tables or constraints to force it through.
 
-## 5. Run post-migration verification
+## 6. Run post-migration verification
 
-After all seven migrations succeed, run:
+After all nine migrations succeed, run:
 
 `docs/V3-POST-MIGRATION-VERIFICATION.sql`
 
@@ -78,21 +84,21 @@ Review the results:
 
 The SQL checks are necessary but not sufficient: live role-isolation tests are still required.
 
-## 6. Send back the results
+## 7. Send back the results
 
 Send:
 - The full preflight output.
-- A success screenshot or result for each migration (001–007).
+- A success screenshot or result for each migration (001–009).
 - The full post-migration verification output.
 - Any error message, without hiding the SQL error details.
 
 Do not send passwords, service-role keys, database connection strings, or secret API keys.
 
-## 7. After SQL succeeds
+## 8. After SQL succeeds
 
 Only then proceed to staging PWA deployment and test with:
 - CEO account
 - Mansa branch account
 - Chinsali branch account
 
-Verify branch isolation, retail stock, purchases, transfers, handset sales, offline queue retry, payments, profit reporting and V2 regression. Production rollout remains blocked until these tests pass and the CEO approves.
+Verify branch isolation, retail stock, purchases, transfers, handset supplier intake, handset sales, offline queue retry, payments, unified cashbook totals and branch isolation, profit reporting and V2 regression. Production rollout remains blocked until these tests pass and the CEO approves.
