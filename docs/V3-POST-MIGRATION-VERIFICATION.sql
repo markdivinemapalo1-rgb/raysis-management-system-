@@ -104,3 +104,22 @@ select
   has_function_privilege('authenticated','public.record_retail_sale_idempotent(bigint,numeric,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as authenticated_can_record_retail_sale,
   has_function_privilege('anon','public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as anon_can_record_handset_sale,
   has_function_privilege('authenticated','public.record_phone_sale_idempotent(bigint,text,text,numeric,text,text,uuid,numeric)','EXECUTE') as authenticated_can_record_handset_sale;
+
+
+-- 8) Handset supplier intake: atomic RPC, idempotency, branch RLS and audit.
+select
+ to_regclass('public.phone_suppliers') is not null as phone_suppliers_exists,
+ to_regclass('public.phone_purchases') is not null as phone_purchases_exists,
+ to_regclass('public.phone_purchase_items') is not null as phone_purchase_items_exists,
+ to_regclass('public.phone_purchases_branch_date_idx') is not null as phone_purchases_branch_date_index_exists,
+ to_regprocedure('public.receive_phone_purchase(bigint,text,text,date,text,jsonb,uuid)') is not null as receive_phone_purchase_rpc_exists;
+
+select
+ has_function_privilege('anon','public.receive_phone_purchase(bigint,text,text,date,text,jsonb,uuid)','EXECUTE') as anon_can_receive_phone_purchase,
+ has_function_privilege('authenticated','public.receive_phone_purchase(bigint,text,text,date,text,jsonb,uuid)','EXECUTE') as authenticated_can_receive_phone_purchase;
+
+select tablename,policyname,cmd,roles,qual,with_check
+from pg_policies
+where schemaname='public'
+ and tablename in ('phone_suppliers','phone_purchases','phone_purchase_items')
+order by tablename,policyname;
