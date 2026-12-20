@@ -147,7 +147,7 @@ begin
     or (v_serial is not null and d.serial_normalized=v_serial)) then
    raise exception 'IMEI or serial number already exists (item %)',v_count;
   end if;
-  if exists(select 1 from jsonb_array_elements(p_items) x
+  if exists(select 1 from jsonb_array_elements(p_items) with ordinality as x(value,ordinality)
     where x.ordinality < v_count and
     (regexp_replace(coalesce(x.value->>'imei1',''),'[^0-9]','','g') in (v_imei1,v_imei2)
      or nullif(regexp_replace(coalesce(x.value->>'imei2',''),'[^0-9]','','g'),'') in (v_imei1,v_imei2)
