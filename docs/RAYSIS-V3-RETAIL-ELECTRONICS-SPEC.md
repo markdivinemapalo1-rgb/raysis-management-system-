@@ -57,11 +57,11 @@ Provide consolidated and branch-filtered views for handset status, accessory qua
 
 Reuse existing authentication, profiles, RLS and audit patterns. Enforce stock and uniqueness constraints in the database. Use idempotent operation IDs for offline retry-safe writes. Test concurrent operations, branch isolation, backup/restore and V2 regression in staging. Never put service-role secrets in browser code. Production changes require backup, staging evidence and CEO sign-off.
 
-## 13. Current branch implementation status (19 December 2026)
+## 13. Current branch implementation status (20 December 2026)
 
 Implemented in development branch:
 - Branch-specific quantity retail catalogue, stock receipts and atomic retail sales.
-- Serialized handset catalogue, individual device register, normalized IMEI cross-field uniqueness, serial uniqueness and atomic sale transition.
+- Serialized handset catalogue, individual device register, normalized IMEI cross-field uniqueness, serial uniqueness and atomic sale transition. Migration 008 adds handset suppliers, purchase headers/items and a branch-checked atomic receiving RPC with payload-bound idempotency.
 - RLS policies and audit triggers for retail and handset data.
 - Supplier directory and transactional purchase receipts for quantity-based retail products.
 - Draft/dispatch/receive transfers for quantity-based products, with branch-scoped permissions and stock movements.
@@ -75,8 +75,8 @@ Not yet implemented or verified:
 - Posting V3 payment ledger transactions into V2 cashbook/finance reports; service-case refund amounts are not yet posted to the ledger.
 - Reconciliation of historical inventory/sales with missing acquisition-cost data.
 - Offline queue/idempotent retry for V3 retail and handset sales, plus additional V3 retail/handset payments, is implemented in the browser; retries occur when the app is reopened or connectivity returns. Other workflows such as supplier purchases, transfers and service cases are not fully offline queued.
-- Live Supabase migration execution, real-account branch-isolation tests, concurrent sale/payment tests, end-to-end offline tests on multiple devices, backup/restore evidence and production deployment.
-- V3 additional payments are not yet posted into the V2 cashbook; historical inventory/sales costing needs reconciliation, and serialized handset supplier intake is not yet a dedicated purchasing workflow.
+- Live Supabase migration execution, real-account branch-isolation tests (including migration 008), concurrent sale/payment/purchase tests, end-to-end offline tests on multiple devices, backup/restore evidence and production deployment.
+- V3 additional payments are not yet posted into the V2 cashbook; historical inventory/sales costing needs reconciliation, and serialized handset intake now has a dedicated supplier/purchase workflow in migration 008.
 - Refund amounts on service cases are informational only; actual refund/payment posting is not implemented.
 
 Do not mark V3 release acceptance complete until every item is tested in staging and approved for production.
