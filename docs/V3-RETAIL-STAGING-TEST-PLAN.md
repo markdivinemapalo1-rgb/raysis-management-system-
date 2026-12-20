@@ -126,6 +126,16 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Reconcile selected-period V3 receipts against v3_retail_payments rows and initial-deposit triggers; ensure no payment is counted twice.
 - [ ] Confirm the report displays a clear warning when V3 migration/payment data is unavailable.
 
+## Unified cashbook (Migration 009)
+- [ ] Apply migration 009 only in the approved staging project; confirm the view exists and uses security_invoker=true.
+- [ ] As CEO, compare cashbook rows with V2 public.payments and V3 public.v3_retail_payments for the same date range; each ledger row must appear exactly once.
+- [ ] Confirm each row shows payment date, branch, source, sale receipt, customer, amount, method, reference and receiving user.
+- [ ] As Mansa user, verify no Chinsali cashbook rows appear; repeat with Chinsali user and Mansa rows.
+- [ ] Confirm the cashbook uses payment date, including later payments received against older sales.
+- [ ] Confirm cashbook totals reconcile to the underlying payment ledgers; do not add sales.amount_paid or V3 sale.amount_paid on top of ledger entries.
+- [ ] Export the performance report CSV and confirm it includes the visible unified cashbook rows and totals.
+- [ ] Confirm the view is read-only, has no insert/update/delete grants, and does not copy V3 payments into the V2 payments table.
+
 ## V3 retail and handset payment ledger
 - [ ] Create a retail sale with an initial deposit and confirm one initial payment ledger row is created.
 - [ ] Create a handset sale with an initial deposit and confirm one initial payment ledger row is created.
@@ -138,7 +148,7 @@ Do not run these tests against live business data. Use a staging Supabase projec
 - [ ] Attempt a payment greater than the outstanding balance; expect rejection and unchanged sale balance.
 - [ ] Confirm Mansa and Chinsali users cannot post payments to the other branch; CEO can see both.
 - [ ] Confirm Airtel Money additional payments require a transaction reference.
-- [ ] Reconcile ledger entries with initial deposits and subsequent payments; note this V3 ledger is not yet posted into V2 cashbook/finance reports.
+- [ ] Reconcile ledger entries with initial deposits and subsequent payments against the unified cashbook view; ensure each underlying ledger row appears once.
 
 ## Costing and gross-profit reporting
 - [ ] Confirm each new retail sale snapshots the current weighted-average unit cost and total cost.
