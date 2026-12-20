@@ -23,6 +23,20 @@ select
     where table_schema='public' and table_name='profiles' and column_name='branch_name'
   ) as profiles_branch_name_column_exists;
 
+-- 3) V2 payment-ledger columns required by the unified cashbook migration.
+select expected.column_name,
+       exists (
+         select 1 from information_schema.columns c
+         where c.table_schema='public'
+           and c.table_name='payments'
+           and c.column_name=expected.column_name
+       ) as column_exists
+from (values
+ ('sale_id'),('amount'),('payment_method'),('reference_number'),
+ ('customer_phone'),('received_by'),('notes'),('created_at'),('client_operation_id')
+) as expected(column_name)
+order by expected.column_name;
+
 -- 3) Confirm the existing V2 audit trigger infrastructure.
 select event_object_table as table_name, trigger_name, action_timing, event_manipulation
 from information_schema.triggers
@@ -38,7 +52,7 @@ select expected.object_name,
 from (values
  ('retail_products'),('retail_sales'),('phone_catalogue'),('phone_devices'),
  ('retail_suppliers'),('retail_purchases'),('retail_transfers'),
- ('phone_transfers'),('phone_service_cases'),('v3_retail_payments')
+ ('phone_transfers'),('phone_service_cases'),('v3_retail_payments'),('raysis_unified_cashbook')
 ) as expected(object_name)
 order by expected.object_name;
 
