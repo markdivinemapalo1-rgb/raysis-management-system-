@@ -323,20 +323,16 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Email</label><input id="phoneSupplierEmail" type="email"></div>
 <div class="field span2"><label>Address / location</label><input id="phoneSupplierAddress"></div>
 </div><div class="actions"><button onclick="savePhoneSupplier()">Save supplier</button></div><div id="phoneSuppliersTable" class="tablewrap"></div></div>
-<div class="panel"><h2>Receive handset purchase</h2><p class="muted">Record the supplier invoice and receive a serialized handset into one branch. The purchase and stock record are created together; duplicate IMEIs or invalid details reject the entire transaction. This first screen receives one handset per purchase record.</p>
+<div class="panel"><h2>Receive handset purchase</h2><p class="muted">Record the supplier invoice and receive a serialized handset into one branch. The purchase and stock record are created together; duplicate IMEIs or invalid details reject the entire transaction. Add every handset on the supplier invoice to one purchase. Each device is individually registered by IMEI.</p>
 <div class="formgrid">
 <div class="field"><label>Supplier</label><select id="phonePurchaseSupplier"></select></div>
 <div class="field"><label>Receiving branch</label><select id="phonePurchaseBranch"><option>Mansa</option><option>Chinsali</option></select></div>
 <div class="field"><label>Supplier invoice / reference</label><input id="phonePurchaseInvoice"></div>
 <div class="field"><label>Purchase date</label><input id="phonePurchaseDate" type="date"></div>
-<div class="field span2"><label>Phone model</label><select id="phonePurchaseCatalogue"></select></div>
-<div class="field"><label>IMEI 1</label><input id="phonePurchaseImei1" inputmode="numeric"></div>
-<div class="field"><label>IMEI 2 (optional)</label><input id="phonePurchaseImei2" inputmode="numeric"></div>
-<div class="field"><label>Serial number (optional)</label><input id="phonePurchaseSerial"></div>
-<div class="field"><label>Unit purchase cost (K)</label><input id="phonePurchaseCost" type="number" min="0" step="0.01"></div>
-<div class="field"><label>Selling price (K)</label><input id="phonePurchaseSelling" type="number" min="0" step="0.01"></div>
-<div class="field span3"><label>Purchase notes</label><input id="phonePurchaseNotes" placeholder="Condition, delivery details or other notes"></div>
-</div><div class="actions"><button id="receivePhonePurchaseBtn" onclick="receivePhonePurchase()">Receive handset & save purchase</button></div>
+</div>
+<div class="panel"><h3>Handsets on this supplier invoice</h3><div id="phonePurchaseItemsRows"></div><div class="actions"><button type="button" class="secondary" onclick="addPhonePurchaseItemRow()">Add another handset</button></div></div>
+<div class="formgrid"><div class="field span3"><label>Purchase notes</label><input id="phonePurchaseNotes" placeholder="Condition, delivery details or other notes"></div>
+</div><div class="actions"><button id="receivePhonePurchaseBtn" onclick="receivePhonePurchase()">Receive handsets & save purchase</button></div>
 <div id="phonePurchasesTable" class="tablewrap"></div></div>
 <div class="panel"><h2>Register individual handset</h2><p class="muted">Every physical phone gets its own inventory code and unique IMEI / serial record.</p>
 <div class="formgrid">
@@ -1657,7 +1653,7 @@ async function renderPhones(){
   const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[],serviceCases=svc.data||[];
   const phoneSuppliers=phoneSupplierResult.data||[],phonePurchases=phonePurchaseResult.data||[];
   $('phonePurchaseSupplier').innerHTML=phoneSuppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Register a supplier first</option>';
-  $('phonePurchaseCatalogue').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
+  if(!$('phonePurchaseItemsRows').querySelector('.phone-purchase-row'))addPhonePurchaseItemRow();else refreshPhonePurchaseItemCatalogueOptions();
   if(session.branch!=='All'){$('phonePurchaseBranch').value=session.branch;$('phonePurchaseBranch').disabled=true;}else $('phonePurchaseBranch').disabled=false;
   $('phoneSuppliersTable').innerHTML=phoneSuppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th></tr></thead><tbody>'+phoneSuppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+esc(s.email||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset suppliers registered yet.</div>';
   $('phonePurchasesTable').innerHTML=phonePurchases.length?'<table><thead><tr><th>Date</th><th>Purchase ref</th><th>Supplier</th><th>Supplier invoice</th><th>Branch</th><th>Items</th><th>Total cost</th></tr></thead><tbody>'+phonePurchases.map(p=>'<tr><td>'+esc(p.purchase_date)+'</td><td>'+esc(p.purchase_reference)+'</td><td>'+esc(p.supplier?.supplier_name||'—')+'</td><td>'+esc(p.supplier_invoice||'—')+'</td><td>'+esc(p.branch_name)+'</td><td>'+Number(p.item_count)+'</td><td>'+money(p.total_cost)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset purchases recorded yet.</div>';
@@ -1709,35 +1705,70 @@ async function savePhoneSupplier(){
  }catch(e){alert('Supplier could not be saved: '+(e.message||e));}
 }
 let phonePurchaseSubmitting=false;
+function phonePurchaseCatalogueOptions(selected){
+ return '<option value="">Choose model</option>'+retailPhoneCatalogue.map(p=>'<option value="'+Number(p.id)+'" '+(Number(selected)===Number(p.id)?'selected':'')+'>'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('');
+}
+function addPhonePurchaseItemRow(){
+ const host=$('phonePurchaseItemsRows');if(!host)return;
+ const row=document.createElement('div');row.className='panel phone-purchase-row';
+ row.innerHTML='<div class="formgrid"><div class="field span2"><label>Phone model</label><select class="phonePurchaseModel">'+phonePurchaseCatalogueOptions('')+'</select></div>'+
+ '<div class="field"><label>IMEI 1</label><input class="phonePurchaseImei1" inputmode="numeric"></div>'+
+ '<div class="field"><label>IMEI 2 (optional)</label><input class="phonePurchaseImei2" inputmode="numeric"></div>'+
+ '<div class="field"><label>Serial number (optional)</label><input class="phonePurchaseSerial"></div>'+
+ '<div class="field"><label>Unit purchase cost (K)</label><input class="phonePurchaseCost" type="number" min="0" step="0.01"></div>'+
+ '<div class="field"><label>Selling price (K)</label><input class="phonePurchaseSelling" type="number" min="0" step="0.01"></div></div>'+
+ '<div class="actions"><button type="button" class="small secondary" onclick="removePhonePurchaseItemRow(this)">Remove handset</button></div>';
+ host.appendChild(row);
+}
+function removePhonePurchaseItemRow(button){
+ const rows=$('phonePurchaseItemsRows').querySelectorAll('.phone-purchase-row');
+ if(rows.length<=1){alert('A purchase must contain at least one handset.');return;}
+ button.closest('.phone-purchase-row').remove();
+}
+function refreshPhonePurchaseItemCatalogueOptions(){
+ $('phonePurchaseItemsRows').querySelectorAll('.phonePurchaseModel').forEach(select=>{
+  const selected=select.value;select.innerHTML=phonePurchaseCatalogueOptions(selected);
+ });
+}
 async function receivePhonePurchase(){
  if(!session||!cloudReady){alert('Handset purchases require an internet connection.');return;}
  if(phonePurchaseSubmitting){alert('A handset purchase is already being submitted.');return;}
  const supplierId=Number($('phonePurchaseSupplier').value),branch=$('phonePurchaseBranch').value;
- const catalogueId=Number($('phonePurchaseCatalogue').value),imei1=$('phonePurchaseImei1').value.trim(),imei2=$('phonePurchaseImei2').value.trim(),serial=$('phonePurchaseSerial').value.trim();
- const cost=Number($('phonePurchaseCost').value),selling=Number($('phonePurchaseSelling').value);
  const purchaseDate=$('phonePurchaseDate').value||new Date().toISOString().slice(0,10);
- if(!supplierId||!catalogueId||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(selling)||selling<0){alert('Choose a supplier and model, enter a valid IMEI 1, and provide both prices.');return;}
+ const rows=[...$('phonePurchaseItemsRows').querySelectorAll('.phone-purchase-row')];
+ const items=[];
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],catalogueId=Number(row.querySelector('.phonePurchaseModel').value);
+  const imei1=row.querySelector('.phonePurchaseImei1').value.trim(),imei2=row.querySelector('.phonePurchaseImei2').value.trim();
+  const serial=row.querySelector('.phonePurchaseSerial').value.trim();
+  const cost=Number(row.querySelector('.phonePurchaseCost').value),selling=Number(row.querySelector('.phonePurchaseSelling').value);
+  if(!catalogueId||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(selling)||selling<0){
+   alert('Complete the model, valid IMEI 1, purchase cost and selling price for handset '+(i+1)+'.');return;
+  }
+  items.push({catalogue_id:catalogueId,imei1,imei2:imei2||null,serial_number:serial||null,purchase_price:cost,selling_price:selling});
+ }
+ if(!supplierId||!items.length){alert('Choose a supplier and add at least one handset.');return;}
  if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive stock for your permitted branch.');return;}
- const item={catalogue_id:catalogueId,imei1,imei2:imei2||null,serial_number:serial||null,purchase_price:cost,selling_price:selling};
- const purchasePayload={supplierId,branch,supplierInvoice:$('phonePurchaseInvoice').value.trim()||null,purchaseDate,notes:$('phonePurchaseNotes').value.trim()||null,item};
+ const purchasePayload={supplierId,branch,supplierInvoice:$('phonePurchaseInvoice').value.trim()||null,purchaseDate,notes:$('phonePurchaseNotes').value.trim()||null,items};
  const payloadText=JSON.stringify(purchasePayload),pendingKey='raysis_v3_phone_purchase_pending_'+session.userId+'_'+branch;
  let pendingPurchase=null;
  try{pendingPurchase=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch(_){pendingPurchase=null;}
  if(pendingPurchase&&pendingPurchase.payload!==payloadText){alert('A previous handset purchase is awaiting confirmation. Restore its exact details and retry before starting a different purchase.');return;}
  const operationId=pendingPurchase?.operationId||crypto.randomUUID();
- // Persist the operation ID and exact payload before the network request so an uncertain retry cannot receive stock twice.
+ // Persist operation ID and exact payload before sending to make uncertain network retries safe.
  localStorage.setItem(pendingKey,JSON.stringify({operationId,payload:payloadText,savedAt:new Date().toISOString()}));
  phonePurchaseSubmitting=true;$('receivePhonePurchaseBtn').disabled=true;
  try{
   const {data,error}=await supabaseClient.rpc('receive_phone_purchase',{
    p_supplier_id:supplierId,p_branch_name:branch,p_supplier_invoice:$('phonePurchaseInvoice').value.trim()||null,
    p_purchase_date:purchaseDate,p_notes:$('phonePurchaseNotes').value.trim()||null,
-   p_items:[item],p_client_operation_id:operationId
+   p_items:items,p_client_operation_id:operationId
   });
   if(error){localStorage.removeItem(pendingKey);throw error;}
   localStorage.removeItem(pendingKey);
-  ['phonePurchaseInvoice','phonePurchaseImei1','phonePurchaseImei2','phonePurchaseSerial','phonePurchaseCost','phonePurchaseSelling','phonePurchaseNotes'].forEach(id=>$(id).value='');
-  await renderPhones();alert('Handset received and purchase saved. Purchase record ID: '+data);
+  $('phonePurchaseInvoice').value='';$('phonePurchaseNotes').value='';
+  $('phonePurchaseItemsRows').innerHTML='';addPhonePurchaseItemRow();
+  await renderPhones();alert('Handset purchase received successfully. Purchase record ID: '+data+' ('+items.length+' handset(s)).');
  }catch(e){alert('Purchase confirmation is uncertain or failed. Keep these exact details and retry; the same operation ID will prevent duplicate receiving. '+(e.message||e));}
  finally{phonePurchaseSubmitting=false;$('receivePhonePurchaseBtn').disabled=false;}
 }
