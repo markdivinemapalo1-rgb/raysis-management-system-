@@ -159,7 +159,7 @@ for required in [
         fail(f"Unified cashbook migration is missing required contract: {required}")
 if "raysis_unified_cashbook" not in app or "payment_date" not in app:
     fail("Finance report must query the unified cashbook by actual payment date")
-if "id='unifiedCashbookTable'" not in app:
+if 'id="unifiedCashbookTable"' not in app:
     fail("Unified cashbook table container is missing")
 if "['Unified cashbook','unifiedCashbookTable']" not in app:
     fail("Unified cashbook must be included in the report CSV export")
