@@ -1,5 +1,5 @@
 -- Read-only verification queries for Raysis V3 migrations.
--- Run after V2 prerequisites and V3 migrations 001 through 007 in the staging Supabase SQL Editor.
+-- Run after V2 prerequisites and V3 migrations 001 through 009 in the staging Supabase SQL Editor.
 
 -- 1) Required tables and row-level security.
 select c.relname as table_name,
@@ -129,8 +129,11 @@ order by tablename,policyname;
 -- branch-filtered by the signed-in profile. No payment rows are copied between ledgers.
 select
   to_regclass('public.raysis_unified_cashbook') is not null as unified_cashbook_exists,
-  has_table_privilege('anon','public.raysis_unified_cashbook','select') as anon_can_read_cashbook,
-  has_table_privilege('authenticated','public.raysis_unified_cashbook','select') as authenticated_can_read_cashbook;
+  coalesce(has_table_privilege('anon',to_regclass('public.raysis_unified_cashbook'),'select'),false) as anon_can_read_cashbook,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.raysis_unified_cashbook'),'select'),false) as authenticated_can_read_cashbook,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.raysis_unified_cashbook'),'insert'),false) as authenticated_can_insert_cashbook,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.raysis_unified_cashbook'),'update'),false) as authenticated_can_update_cashbook,
+  coalesce(has_table_privilege('authenticated',to_regclass('public.raysis_unified_cashbook'),'delete'),false) as authenticated_can_delete_cashbook;
 
 select c.relname as view_name,
        c.reloptions,
