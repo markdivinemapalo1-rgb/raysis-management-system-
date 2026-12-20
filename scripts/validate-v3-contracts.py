@@ -127,6 +127,10 @@ if "const latest=readV3PaymentQueue(),merged=new Map(latest.map(op=>[op.id,op]))
     fail("V3 payment queue writes must merge against the latest persisted queue")
 if "function removeV3SaleQueueOperation(id)" not in app or "function removeV3PaymentQueueOperation(id)" not in app:
     fail("V3 queue removals must target one operation without replacing a stale queue snapshot")
+if "window.addEventListener('storage',event=>" not in app:
+    fail("V3 queue and cache views must refresh when another tab changes local storage")
+if "changed===V3_SALE_QUEUE_KEY" not in app or "changed===V3_PAYMENT_QUEUE_KEY" not in app:
+    fail("Cross-tab storage listener must refresh both V3 sale and payment queues")
 if "const syncUserId=session.userId,syncBranch=session.branch" not in app:
     fail("V3 queue flushes must capture the originating account and branch")
 if "const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.branch===syncBranch" not in app:
