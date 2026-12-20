@@ -1,4 +1,4 @@
-const CACHE_NAME = "raysis-v2-pwa-v1";
+const CACHE_NAME = "raysis-v3-retail-electronics-20261219-3";
 const APP_SHELL = [
   "./",
   "./index.html",

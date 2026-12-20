@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Raysis Management System",
   "short_name": "Raysis",
-  "description": "Raysis Printing House sales, quotations and branch records",
+  "description": "Raysis Printing House V3 sales, quotations, branch records and retail electronics inventory",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

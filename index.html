@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0756a6">
-<title>Raysis Management System V2</title>
+<title>Raysis Management System V3</title>
 <style>
 :root{--blue:#0756a6;--sky:#28a9e0;--yellow:#f5c400;--ink:#172334;--muted:#64748b;--line:#dce4ed;--bg:#f3f6fa;--white:#fff;--red:#b42318;--green:#16834a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
@@ -94,16 +94,15 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 </div>
 
 <div id="loginScreen" class="login">
-  <div class="brand" style="color:#0756a6">RAYSIS <span style="color:#f0bd00">MANAGEMENT</span><small style="color:#64748b">VERSION 2 • CLOUD CONNECTED</small></div>
+  <div class="brand" style="color:#0756a6">RAYSIS <span style="color:#f0bd00">MANAGEMENT</span><small style="color:#64748b">VERSION 3 • CLOUD CONNECTED</small></div>
   <h1 style="margin-top:24px">Secure sign in</h1><p class="sub">Sign in with your assigned Raysis account.</p>
   <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="username" placeholder="name@example.com"></div>
   <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Your account password"></div>
-  <div class="field"><label>Supabase publishable key</label><input id="publishableKey" type="password" autocomplete="off" placeholder="sb_publishable_..."></div>
   <button id="signInButton" style="width:100%;margin-top:8px" onclick="login()">Sign in securely</button>
   <p id="loginMessage" class="muted" style="font-size:12px;margin-top:15px">Cloud connection: awaiting configuration. Enter the publishable key from Supabase API Keys. It is safe for browser use with RLS enabled. Never enter a secret or service_role key.</p>
 </div>
 <div id="app" class="hidden">
-<header><div class="brand">RAYSIS MANAGEMENT SYSTEM <small>VERSION 2 • QUALITY PRINTING, QUALITY BRANDS</small></div><div class="right"><span id="userLabel"></span><span id="cloudStatus" class="tag">Cloud: connecting</span><button onclick="logout()">Log out</button></div></header>
+<header><div class="brand">RAYSIS MANAGEMENT SYSTEM <small>VERSION 3 • QUALITY PRINTING, QUALITY BRANDS</small></div><div class="right"><span id="userLabel"></span><span id="cloudStatus" class="tag">Cloud: connecting</span><button onclick="logout()">Log out</button></div></header>
 <div class="shell">
 <nav id="nav">
 <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)">Dashboard</button>
@@ -111,9 +110,13 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <button data-page="quotations" onclick="showPage('quotations',this)">Quotations</button>
 <button data-page="performance" onclick="showPage('performance',this)">Branch performance</button>
 <button data-page="inventory" onclick="showPage('inventory',this)">Stock inventory</button>
+<button data-page="retail" onclick="showPage('retail',this)">Retail & electronics</button>
 
 <button data-page="search" onclick="showPage('search',this)">Search & tracking</button>
+<button data-page="airtel" onclick="showPage('airtel',this)">Airtel reconciliation</button>
 <button data-page="audit" onclick="showPage('audit',this)">Audit trail</button>
+<button data-page="corrections" onclick="showPage(&quot;corrections&quot;,this)">Correction requests</button>
+<button id="usersNav" data-page="users" onclick="showPage(&quot;users&quot;,this)">User administration</button>
 <button data-page="backup" onclick="showPage('backup',this)">Data & backup</button>
 </nav>
 <main>
@@ -127,7 +130,7 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 </div>
 <div class="actions no-print"><button class="small" onclick="showPage('performance')">Branch Performance & Revenue</button><button class="small secondary" onclick="showPage('inventory')">Open Stock Inventory</button></div>
 <div class="panel"><div class="panel-head"><h2>Recent transactions</h2><button class="small secondary" onclick="showPage('search')">Open tracking centre</button></div><div id="recentTable" class="tablewrap"></div></div>
-<div class="note">Cloud records are synchronized through Supabase. Audit trail and offline backup remain stored locally in this browser.</div>
+<div class="note">Cloud records and the audit trail are stored in Supabase. Pending writes are queued locally until cloud sync succeeds; keep independent backups.</div>
 </section>
 <section id="sales" class="page">
 <h1>Record sale / job</h1><p class="sub">Create a receipt record for printing jobs, products and services.</p>
@@ -141,7 +144,8 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <div class="field"><label>Product / service</label><input id="saleProduct" placeholder="e.g. 2m banner printing"></div>
 <div class="field"><label>Total amount (K)</label><input id="saleTotal" type="number" min="0" step="0.01" placeholder="0.00"></div>
 <div class="field"><label>Amount paid (K)</label><input id="salePaid" type="number" min="0" step="0.01" placeholder="0.00" value="0"></div>
-<div class="field"><label>Payment method</label><select id="saleMethod"><option>Cash</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field"><label>Payment method</label><select id="saleMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field"><label>Payment reference (required for Airtel Money)</label><input id="salePaymentReference" placeholder="Airtel transaction reference"></div>
 <div class="field"><label>Material used (optional)</label><input id="saleMaterial" list="saleMaterialOptions" placeholder="e.g. Banner material"><datalist id="saleMaterialOptions"><option>Banner material</option><option>Vinyl sticker</option><option>DTF film</option><option>Canvas</option></datalist></div>
 <div class="field"><label>Metres used</label><input id="saleMetres" type="number" min="0" step="0.01" placeholder="0.00"></div>
 <div class="field span3"><label>Job details / notes</label><textarea id="saleNotes" placeholder="Sizes, materials, finishing, collection date, etc."></textarea></div>
@@ -190,14 +194,25 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
   <div class="kpi"><div class="label">Jobs / transactions</div><div class="value" id="reportJobs">0</div></div>
 </div>
 <div class="panel">
-  <div class="panel-head"><h2>Branch comparison</h2><span class="muted">CEO sees both branches; branch users see their branch only</span></div>
+  <div class="panel-head"><h2>Unified branch financial comparison</h2><div class="actions" style="margin:0"><span class="muted">Printing, retail and handsets</span><button class="small secondary" onclick="downloadPerformanceCSV()">Export report CSV</button></div></div>
   <div id="branchPerformanceTable" class="tablewrap"></div>
+</div>
+<div class="note">Reporting basis: sales and outstanding balances use sale date. Cash collected uses individual V2 and V3 ledger entries by actual payment date. The unified cashbook is a read-only reporting view; it does not copy or post payments between ledgers.</div>
+<div class="panel">
+  <h2>V3 cash collections by payment method</h2>
+  <div id="v3CollectionBreakdown" class="tablewrap"></div>
+  <p class="muted">Actual V3 retail and handset ledger receipts by payment method and branch, based on payment date.</p>
+</div>
+<div class="panel">
+  <h2>Unified cashbook</h2>
+  <p class="muted">Individual receipts from printing, retail and handset sales, grouped by actual payment date. Branch access follows the signed-in account.</p>
+  <div id="unifiedCashbookTable" class="tablewrap"><div class="empty">Update the report to load cashbook entries.</div></div>
 </div>
 <div class="panel">
   <h2>Material consumption for this period</h2>
   <div id="periodMaterialUsage" class="tablewrap"></div>
 </div>
-<div class="note">Sales are based on the transaction date. Collections use the amount currently recorded as paid. Profit is not shown because expenses and material purchase costs are not being tracked in this version.</div>
+<div class="note">Sales and outstanding balances are based on sale date. Cash collections are based on payment-ledger dates in the unified cashbook. Profit is not shown here because this report does not combine all operating expenses.</div>
 </section>
 
 <section id="inventory" class="page">
@@ -224,14 +239,147 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
   <div class="actions"><button onclick="recordStockUsage()">Record material usage</button></div>
 </div>
 <div class="panel">
-  <div class="panel-head"><h2>Current stock by branch</h2><button class="small secondary" onclick="renderInventory()">Refresh stock</button></div>
+  <div class="panel-head"><h2>Current stock by branch</h2><button class="small secondary" onclick="refreshInventory()">Refresh stock</button></div>
   <div id="inventoryTable" class="tablewrap"></div>
 </div>
 <div class="panel">
   <div class="panel-head"><h2>Stock movement history</h2><button class="small secondary" onclick="downloadStockCSV()">Export stock CSV</button></div>
   <div id="stockMovementTable" class="tablewrap"></div>
 </div>
-<div class="note">Inventory is stored in this browser on this device for now. Separate branch stock is enforced in the screens, but cross-device live stock sharing still requires the cloud database integration.</div>
+<div class="note">Stock balances are independent for Mansa and Chinsali. Inventory movements are stored in Supabase. Branch users see their own branch; the CEO can view both branches separately. Use Refresh stock to retrieve the latest permitted cloud movements.</div>
+</section>
+
+<section id="retail" class="page">
+<h1>Retail & Electronics</h1>
+<p class="sub">Branch-separated product catalogue, quantity-on-hand, stock receipts and retail sales.</p>
+<div class="panel"><div class="panel-head"><h2>Offline sales & sync queue</h2><button class="small secondary" onclick="flushV3SaleQueue()">Sync pending sales</button></div><p class="muted">Capture retail and handset sales offline using the last branch catalogue/device cache. Queued stock is reserved on this device. The server rechecks stock when syncing; other devices cannot see local reservations.</p><div id="v3OfflineCacheStatus" class="note">Catalogue and handset cache status will appear here.</div><div id="v3SaleQueueTable" class="tablewrap"><div class="empty">No pending V3 sale attempts.</div></div></div>
+<div class="panel"><h2>Add product</h2><div class="formgrid">
+<div class="field"><label>Branch</label><select id="retailBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>SKU / product code</label><input id="retailSku" placeholder="e.g. USB-C-20W"></div>
+<div class="field"><label>Product name</label><input id="retailName" placeholder="e.g. 20W USB-C charger"></div>
+<div class="field"><label>Category</label><input id="retailCategory" placeholder="Phones, accessories, electronics"></div>
+<div class="field"><label>Selling price (K)</label><input id="retailPrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Reorder alert quantity</label><input id="retailReorder" type="number" min="0" step="0.01" value="2"></div>
+</div><div class="actions"><button onclick="saveRetailProduct()">Save product</button><button class="secondary" onclick="clearRetailProduct()">Clear</button></div></div>
+<div class="panel"><h2>Receive retail stock</h2><div class="formgrid">
+<div class="field"><label>Product</label><select id="retailReceiveProduct"></select></div>
+<div class="field"><label>Quantity received</label><input id="retailReceiveQty" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label>Supplier reference</label><input id="retailReceiveReason" placeholder="Invoice / delivery note"></div>
+</div><div class="actions"><button onclick="receiveRetailStock()">Record stock receipt</button></div></div>
+<div class="panel"><h2>Supplier directory</h2><div class="formgrid">
+<div class="field"><label>Supplier name</label><input id="retailSupplierName" placeholder="Supplier / wholesaler"></div>
+<div class="field"><label>Contact person</label><input id="retailSupplierContact"></div>
+<div class="field"><label>Phone</label><input id="retailSupplierPhone"></div>
+</div><div class="actions"><button onclick="saveRetailSupplier()">Save supplier</button></div>
+<div id="retailSupplierTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Receive supplier purchase</h2><p class="muted">This records one product line per receipt. Repeat for additional product lines using the same supplier invoice reference.</p><div class="formgrid">
+<div class="field"><label>Receiving branch</label><select id="retailPurchaseBranch" onchange="refreshPurchaseProducts()"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>Supplier</label><select id="retailPurchaseSupplier"></select></div>
+<div class="field"><label>Product</label><select id="retailPurchaseProduct"></select></div>
+<div class="field"><label>Quantity</label><input id="retailPurchaseQty" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label>Unit cost (K)</label><input id="retailPurchaseCost" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Supplier invoice / reference</label><input id="retailPurchaseInvoice"></div>
+</div><div class="actions"><button onclick="receiveSupplierPurchase()">Receive purchase & update stock</button></div><div id="retailPurchaseStatus" class="muted"></div></div>
+<div class="panel"><h2>Recent supplier purchases</h2><div id="retailPurchaseHistory" class="tablewrap"></div></div>
+<div class="panel"><h2>Branch stock transfers</h2><div class="formgrid">
+<div class="field"><label>Source product</label><select id="retailTransferProduct" onchange="refreshTransferDestination()"></select></div>
+<div class="field"><label>Destination branch</label><select id="retailTransferDestination"><option>Chinsali</option><option>Mansa</option></select></div>
+<div class="field"><label>Quantity</label><input id="retailTransferQty" type="number" min="0.01" step="0.01"></div>
+<div class="field span2"><label>Reason / reference</label><input id="retailTransferReason" placeholder="Branch replenishment / request reference"></div>
+</div><div class="actions"><button onclick="createRetailTransfer()">Create draft transfer</button></div><div id="retailTransferTable" class="tablewrap"></div>
+<p class="muted">Dispatch deducts source stock. The destination branch must confirm receipt before its stock increases. A matching active SKU must exist in both branches.</p></div>
+<div class="panel"><h2>Record retail sale</h2><div class="formgrid">
+<div class="field"><label>Product</label><select id="retailSaleProduct"></select></div>
+<div class="field"><label>Quantity sold</label><input id="retailSaleQty" type="number" min="0.01" step="0.01" value="1"></div>
+<div class="field"><label>Customer name</label><input id="retailCustomer"></div>
+<div class="field"><label>Customer phone</label><input id="retailPhone"></div>
+<div class="field"><label>Amount received (K)</label><input id="retailPaid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label>Payment method</label><select id="retailPayment"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field span3"><label>Payment reference</label><input id="retailPaymentRef"></div>
+</div><div class="actions"><button onclick="sellRetailProduct()">Complete retail sale</button><button class="secondary" onclick="renderRetail()">Refresh catalogue</button></div>
+<p class="muted">The database validates branch access and available stock, records the sale and deducts stock in one transaction.</p></div>
+<div class="panel"><div class="panel-head"><h2>Product catalogue & stock</h2><span id="retailCount" class="muted"></span></div><div id="retailProductsTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Recent retail sales</h2><div id="retailSalesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Retail & handset payment ledger</h2><div class="formgrid">
+<div class="field"><label>Sale type</label><select id="v3PaymentSaleType" onchange="refreshV3PaymentSales()"><option value="retail">Retail accessory</option><option value="handset">Handset</option></select></div>
+<div class="field span2"><label>Sale / receipt</label><select id="v3PaymentSale"></select></div>
+<div class="field"><label>Additional amount (K)</label><input id="v3PaymentAmount" type="number" min="0.01" step="0.01"></div>
+<div class="field"><label>Payment method</label><select id="v3PaymentMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field"><label>Reference</label><input id="v3PaymentReference"></div>
+<div class="field span2"><label>Notes</label><input id="v3PaymentNotes"></div>
+</div><div class="actions"><button onclick="recordV3Payment()">Record additional payment</button></div>
+<div id="v3PaymentLedgerTable" class="tablewrap"></div><h3>Payment sync queue</h3><div id="v3PaymentQueueTable" class="tablewrap"></div>
+<p class="muted">Initial deposits and later payments are recorded in one V3 ledger. Additional payments are branch-checked, balance-checked and retry-safe. This is separate from the V2 printing-job payment ledger until the accounting integration is completed.</p></div>
+<div class="panel"><h2>Retail & handset gross-profit summary</h2><div id="retailProfitTable" class="tablewrap"></div><p class="muted">Cost of goods uses recorded supplier purchase costs and handset acquisition costs. Historical stock or sales without cost records may show zero cost and should not be treated as final audited profit.</p></div>
+<div class="panel"><h2>Phone model catalogue</h2><p class="muted">Create reusable phone models and variants. Each physical handset is registered separately below.</p>
+<div class="formgrid">
+<div class="field"><label>Brand</label><input id="phoneBrand" placeholder="Samsung, Apple, Tecno"></div>
+<div class="field"><label>Model</label><input id="phoneModel" placeholder="Galaxy A15, iPhone 13"></div>
+<div class="field"><label>Variant / model code</label><input id="phoneVariant" placeholder="Optional"></div>
+<div class="field"><label>RAM</label><input id="phoneRam" placeholder="e.g. 8 GB"></div>
+<div class="field"><label>Storage</label><input id="phoneStorage" placeholder="e.g. 128 GB"></div>
+<div class="field"><label>Colour</label><input id="phoneColour" placeholder="e.g. Black"></div>
+</div><div class="actions"><button onclick="savePhoneCatalogue()">Save phone model</button></div></div>
+<div class="panel"><h2>Handset suppliers</h2><p class="muted">Maintain the shared supplier directory. Purchases and received stock remain branch-specific.</p>
+<div class="formgrid">
+<div class="field"><label>Supplier name</label><input id="phoneSupplierName" placeholder="Supplier / company name"></div>
+<div class="field"><label>Contact person</label><input id="phoneSupplierContact"></div>
+<div class="field"><label>Phone</label><input id="phoneSupplierPhone"></div>
+<div class="field"><label>Email</label><input id="phoneSupplierEmail" type="email"></div>
+<div class="field span2"><label>Address / location</label><input id="phoneSupplierAddress"></div>
+</div><div class="actions"><button onclick="savePhoneSupplier()">Save supplier</button></div><div id="phoneSuppliersTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Receive handset purchase</h2><p class="muted">Record the supplier invoice and receive a serialized handset into one branch. The purchase and stock record are created together; duplicate IMEIs or invalid details reject the entire transaction. Add every handset on the supplier invoice to one purchase. Each device is individually registered by IMEI.</p>
+<div class="formgrid">
+<div class="field"><label>Supplier</label><select id="phonePurchaseSupplier"></select></div>
+<div class="field"><label>Receiving branch</label><select id="phonePurchaseBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>Supplier invoice / reference</label><input id="phonePurchaseInvoice"></div>
+<div class="field"><label>Purchase date</label><input id="phonePurchaseDate" type="date"></div>
+</div>
+<div class="panel"><h3>Handsets on this supplier invoice</h3><div id="phonePurchaseItemsRows"></div><div class="actions"><button type="button" class="secondary" onclick="addPhonePurchaseItemRow()">Add another handset</button></div></div>
+<div class="formgrid"><div class="field span3"><label>Purchase notes</label><input id="phonePurchaseNotes" placeholder="Condition, delivery details or other notes"></div>
+</div><div class="actions"><button id="receivePhonePurchaseBtn" onclick="receivePhonePurchase()">Receive handsets & save purchase</button></div>
+<div id="phonePurchasesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Register existing opening handset (manual)</h2><p class="muted">Use the supplier purchase intake above for new purchases. This manual register is retained only for opening-stock migration or correction workflows.</p>
+<div class="formgrid">
+<div class="field"><label>Phone model / variant</label><select id="phoneCatalogueSelect"></select></div>
+<div class="field"><label>Receiving branch</label><select id="phoneBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field"><label>IMEI 1</label><input id="phoneImei1" inputmode="numeric" placeholder="14–16 digits"></div>
+<div class="field"><label>IMEI 2 (optional)</label><input id="phoneImei2" inputmode="numeric"></div>
+<div class="field"><label>Manufacturer serial number</label><input id="phoneSerial"></div>
+<div class="field"><label>Purchase price (K)</label><input id="phonePurchasePrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Selling price (K)</label><input id="phoneSellingPrice" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Supplier</label><input id="phoneSupplier"></div>
+<div class="field"><label>Supplier invoice / reference</label><input id="phoneSupplierRef"></div>
+</div><div class="actions"><button onclick="registerPhoneDevice()">Register handset</button></div></div>
+<div class="panel"><h2>Sell a handset</h2><div class="formgrid">
+<div class="field span2"><label>Available handset</label><select id="phoneSaleDevice"></select></div>
+<div class="field"><label>Customer name</label><input id="phoneSaleCustomer"></div>
+<div class="field"><label>Customer phone</label><input id="phoneSalePhone"></div>
+<div class="field"><label>Amount received (K)</label><input id="phoneSalePaid" type="number" min="0" step="0.01" value="0"></div>
+<div class="field"><label>Payment method</label><select id="phoneSaleMethod"><option>Cash</option><option>Airtel Money</option><option>Mobile Money</option><option>Bank transfer</option><option>Other</option></select></div>
+<div class="field span3"><label>Payment reference</label><input id="phoneSaleRef"></div>
+</div><div class="actions"><button onclick="sellPhoneDevice()">Complete handset sale</button></div></div>
+<div class="panel"><h2>Returns, warranty & repairs</h2><div class="formgrid">
+<div class="field"><label>Handset</label><select id="phoneCaseDevice"></select></div>
+<div class="field"><label>Case type</label><select id="phoneCaseType"><option value="return">Customer return</option><option value="warranty">Warranty claim</option><option value="repair">Repair</option></select></div>
+<div class="field span2"><label>Original handset sale (required for return / warranty)</label><select id="phoneCaseSale"></select></div>
+<div class="field"><label>Customer name</label><input id="phoneCaseCustomer"></div>
+<div class="field"><label>Customer phone</label><input id="phoneCasePhone"></div>
+<div class="field"><label>Warranty start</label><input id="phoneCaseWarrantyStart" type="date"></div>
+<div class="field"><label>Warranty end</label><input id="phoneCaseWarrantyEnd" type="date"></div>
+<div class="field span3"><label>Fault / return reason</label><input id="phoneCaseIssue" placeholder="Describe the issue or reason for return"></div>
+</div><div class="actions"><button onclick="openPhoneServiceCase()">Open service case</button></div>
+<div id="phoneServiceCasesTable" class="tablewrap"></div>
+<p class="muted">Refund amounts recorded here are for case documentation only; this workflow does not issue a cash refund or post to the payment ledger. Resolve only after the handset has been inspected and the disposition agreed.</p></div>
+<div class="panel"><h2>Transfer an individual handset</h2><div class="formgrid">
+<div class="field span2"><label>Available handset at source branch</label><select id="phoneTransferDevice" onchange="refreshPhoneTransferDestination()"></select></div>
+<div class="field"><label>Destination branch</label><select id="phoneTransferDestination"><option>Mansa</option><option>Chinsali</option></select></div>
+<div class="field span2"><label>Transfer reason / dispatch note</label><input id="phoneTransferReason" placeholder="Branch replenishment / request"></div>
+</div><div class="actions"><button onclick="createPhoneTransfer()">Create handset transfer</button></div><div id="phoneTransferTable" class="tablewrap"></div>
+<p class="muted">The phone is marked in transit at dispatch. The destination branch must confirm physical receipt before it becomes available in that branch. IMEI and inventory identity remain unchanged.</p></div>
+<div class="panel"><div class="panel-head"><h2>Individual handset register</h2><button class="small secondary" onclick="renderPhones()">Refresh phones</button></div><div id="phoneDevicesTable" class="tablewrap"></div></div>
+<div class="panel"><h2>Recent handset sales</h2><div id="phoneSalesTable" class="tablewrap"></div></div>
+<div class="note">Apply the V3 SQL migration before using this module. Retail inventory is separate from print-material inventory.</div>
 </section>
 
 <section id="search" class="page">
@@ -249,17 +397,50 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 </div><div class="actions"><button onclick="renderSearch()">Search records</button><button class="secondary" onclick="clearFilters()">Clear filters</button><button class="secondary" onclick="exportSearch()">Export results CSV</button></div>
 </div><div class="panel"><div class="panel-head"><h2>Search results</h2><span id="resultCount" class="muted"></span></div><div id="searchTable" class="tablewrap"></div></div>
 </section>
+<section id="airtel" class="page">
+<h1>Airtel Money Reconciliation Centre</h1>
+<p class="sub">Compare customer-provided references against the official Airtel Money statement. A reference alone is not proof of receipt.</p>
+<div class="note">Only mark a payment Verified after matching the transaction on the Airtel Money statement. Use Disputed when the amount, phone, reference or receipt does not match.</div>
+<div class="grid">
+<div class="stat"><div class="label">Unverified payments</div><div class="num" id="airtelUnverified">0</div></div>
+<div class="stat"><div class="label">Verified payments</div><div class="num" id="airtelVerified">0</div></div>
+<div class="stat"><div class="label">Disputed payments</div><div class="num" id="airtelDisputed">0</div></div>
+<div class="stat"><div class="label">Verified value</div><div class="num" id="airtelVerifiedValue">K0.00</div></div>
+</div>
+<div class="panel">
+<div class="panel-head"><h2>Airtel payment records</h2><button class="small secondary" onclick="loadAirtelReconciliation()">Refresh list</button></div>
+<div id="airtelReconciliationTable" class="tablewrap"><div class="empty">Open this section to load Airtel payments.</div></div>
+</div>
+</section>
 <section id="audit" class="page">
 <h1>Audit trail</h1><p class="sub">A record of transactions, quotations and backup actions captured in this browser.</p>
 <div class="panel"><div id="auditTable" class="tablewrap"></div></div>
 </section>
+<section id="corrections" class="page">
+<h1>Correction requests</h1><p class="sub">Staff submit correction requests; the CEO reviews them.</p>
+<div class="panel" id="correctionSubmitPanel"><div class="formgrid">
+<div class="field"><label>Record type</label><select id="correctionType"><option value="sale">Sale / job</option><option value="quotation">Quotation</option><option value="stock_movement">Stock movement</option><option value="payment">Payment</option></select></div>
+<div class="field"><label>Record reference</label><input id="correctionRecord" placeholder="Receipt / quotation / record ID"></div>
+<div class="field span3"><label>Reason and requested change</label><textarea id="correctionReason" rows="3"></textarea></div>
+</div><div class="actions"><button onclick="submitCorrection()">Submit request</button></div></div>
+<div class="panel"><h2>Requests</h2><div id="correctionTable" class="tablewrap"></div></div></section>
+<section id="users" class="page">
+<h1>CEO user administration</h1><p class="sub">CEO-only account management.</p>
+<div class="panel"><h2>Create account</h2><div class="formgrid">
+<div class="field"><label>Full name</label><input id="newUserName"></div>
+<div class="field"><label>Email</label><input id="newUserEmail" type="email"></div>
+<div class="field"><label>Temporary password (10+ characters)</label><input id="newUserPassword" type="password"></div>
+<div class="field"><label>Role</label><select id="newUserRole"><option value="branch_user">Branch user</option><option value="ceo">CEO</option></select></div>
+<div class="field"><label>Branch</label><select id="newUserBranch"><option>Mansa</option><option>Chinsali</option></select></div>
+</div><div class="actions"><button onclick="createStaffUser()">Create account</button><button class="secondary" onclick="loadStaffUsers()">Refresh users</button></div></div>
+<div class="panel"><h2>Users</h2><div id="usersTable" class="tablewrap"></div></div></section>
 <section id="backup" class="page">
-<h1>Data & backup</h1><p class="sub">Export a backup file regularly. Import a backup to restore or transfer records to another device.</p>
-<div class="panel"><h2>Backup and restore</h2><div class="actions"><button onclick="downloadBackup()">Download full backup (JSON)</button><label class="secondary" style="padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700">Import backup <input id="backupFile" type="file" accept=".json,application/json" style="display:none" onchange="importBackup(event)"></label><button class="secondary" onclick="downloadSalesCSV()">Export transactions CSV</button></div><p class="muted">Keep backup files in a safe place. Importing a backup replaces the records currently stored in this browser.</p></div>
-<div class="panel"><h2>Branch access</h2><p id="accessInfo"></p><div class="note">Demo accounts: CEO (all branches), Mansa user (Mansa only), Chinsali user (Chinsali only). Demo PIN is 1234 for all accounts. This is a prototype login, not secure production authentication.</div></div>
+<h1>Data & backup</h1><p class="sub">Download a cloud data snapshot regularly. Restore is temporarily disabled until a safe, duplicate-proof recovery process is available.</p>
+<div class="panel"><h2>Backup and restore</h2><div class="actions"><button onclick="downloadBackup()">Download cloud data snapshot (JSON)</button><button class="secondary" onclick="importBackup()">Restore backup (not yet available)</button><button class="secondary" onclick="downloadSalesCSV()">Export transactions CSV</button></div><p class="muted">The JSON snapshot exports cloud records visible to your account. It is an independent data copy, not a complete Supabase database restore. Store it securely. Restore is disabled to prevent accidental overwrites or duplicate financial records.</p></div>
+<div class="panel"><h2>Branch access</h2><p id="accessInfo"></p><div class="note">Accounts use Supabase email/password authentication. Branch access is enforced by Supabase Row Level Security. CEO account administration is available only through the protected CEO Edge Function.</div></div>
 <div class="panel"><h2>System readiness</h2><ul><li>Offline browser storage: available on this device after the page has loaded.</li><li>Branch performance reports: daily, weekly, monthly and yearly sales, collections and balances.</li><li>Stock inventory: separate branch quantities, receipts, material usage and movement history; metres tracked without purchase costs.</li><li>Invoices and delivery notes: accepted quotations can be converted to linked sales, with downloadable PDF documents carrying Raysis business details.</li><li>Cross-device cloud synchronization: connected through Supabase when signed in online.</li><li>Secure email/password authentication and branch permissions: enforced by Supabase Auth and Row Level Security.</li><li>Keep regular JSON backups; cloud database backups depend on your Supabase plan.</li></ul></div>
 </section>
-</main></div><footer>Raysis Management System V2 • Prototype build • Keep independent backups of important business records.</footer>
+</main></div><footer>Raysis Management System V3 • Retail & electronics build • Keep independent backups of important business records.</footer>
 </div>
 <div id="printArea"></div>
 
@@ -289,36 +470,84 @@ footer{text-align:center;color:#8492a6;font-size:11px;padding:18px}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-const KEY='raysis_v2_data_1', CFG='raysis_supabase_config_v1';
+const KEY='raysis_v2_data_1';
+let retailProducts=[];
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ad6r-czuBJm5pmRM7kdAKQ_VHk4SpN4';
 const PROJECT_URL='https://vrstuxentgssrmndcslh.supabase.co';
-let db={sales:[],quotes:[],audit:[],stockMovements:[]},session=null,lastQuote=null,supabaseClient=null,syncQueue=Promise.resolve(),cloudReady=false;
+let db={sales:[],quotes:[],audit:[],stockMovements:[]},session=null,lastQuote=null,supabaseClient=null,syncQueue=Promise.resolve(),cloudReady=false,cloudReachable=null,connectivityTimer=null,offlineMode=false,reconnecting=false,syncRetryTimer=null,syncRetryAttempt=0;
 const $=id=>document.getElementById(id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const today=()=>new Date().toISOString().slice(0,10);
 const money=n=>'K'+(Number(n)||0).toLocaleString('en-ZM',{minimumFractionDigits:2,maximumFractionDigits:2});
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&Array.isArray(x.sales))db={sales:x.sales,quotes:x.quotes||[],audit:x.audit||[],stockMovements:x.stockMovements||[]}}catch(e){}}
 function persist(){localStorage.setItem(KEY,JSON.stringify(db));if(cloudReady)queueCloudSync()}
 function setCloudStatus(msg,ok=false){const el=$('cloudStatus');if(el){el.textContent=msg;el.className='tag '+(ok?'paid':'')}}
-function getConfig(){let c={};try{c=JSON.parse(localStorage.getItem(CFG)||'{}')}catch(e){};return c}
-function saveConfig(key){localStorage.setItem(CFG,JSON.stringify({url:PROJECT_URL,key}));}
+async function activateSession(user,allowOffline=false){
+ clearCloudRetry();
+ const email=user.email||'';
+ let profile=null;
+ const {data:remoteProfile,error:pe}=await supabaseClient.from('profiles').select('full_name,role,branch_name').eq('id',user.id).single();
+ if(pe){
+  let cached=null;try{cached=JSON.parse(localStorage.getItem('raysis_profile_'+user.id)||'null')}catch(e){}
+  if(!allowOffline||!cached)throw pe;
+  profile=cached;offlineMode=true;cloudReady=false;
+ }else{
+  profile=remoteProfile;offlineMode=false;
+  if(profile)localStorage.setItem('raysis_profile_'+user.id,JSON.stringify(profile));
+ }
+ if(!profile||!['ceo','branch_user'].includes(profile.role))throw new Error('Your Raysis profile is not configured. Contact the CEO.');
+ session={userId:user.id,email,role:profile.role,branch:profile.role==='ceo'?'All':profile.branch_name,label:profile.full_name||email};
+ $('usersNav').style.display=session.role==='ceo'?'':'none';$('correctionSubmitPanel').style.display=session.role==='ceo'?'none':'';
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$('dashboard').classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='dashboard'));
+ $('usersTable').innerHTML='';
+ $('loginScreen').classList.add('hidden');$('app').classList.remove('hidden');$('userLabel').textContent=session.label+' • '+(session.branch==='All'?'All branches':session.branch);
+ ['saleBranch','qBranch','stockBranch','usageBranch'].forEach(id=>{if(session.branch!=='All')$(id).value=session.branch;$(id).disabled=session.branch!=='All'});
+ $('accessInfo').textContent=session.branch==='All'?'CEO access: Mansa and Chinsali records.':'Branch access: '+session.branch+' records only.';
+ if(offlineMode){setCloudStatus('Cloud: offline');init();startConnectivityMonitor();return;}
+ await loadCloudData();cloudReady=true;setCloudStatus('Cloud: connected',true);queueCloudSync();startConnectivityMonitor();init();flushV3SaleQueue();flushV3PaymentQueue();
+}
 async function login(){
- const email=$('loginEmail').value.trim(),password=$('loginPassword').value,key=$('publishableKey').value.trim()||getConfig().key;
+ const email=$('loginEmail').value.trim(),password=$('loginPassword').value,key=SUPABASE_PUBLISHABLE_KEY;
  if(!email||!password){$('loginMessage').textContent='Enter your email and password.';return}
  if(!key||!key.startsWith('sb_publishable_')){$('loginMessage').textContent='Enter the Supabase publishable key (starts with sb_publishable_). Do not use a secret key.';return}
  $('signInButton').disabled=true;$('loginMessage').textContent='Connecting securely to Raysis cloud…';
  try{
-  saveConfig(key);supabaseClient=window.supabase.createClient(PROJECT_URL,key);
+  supabaseClient=window.supabase.createClient(PROJECT_URL,key);
   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;
-  const user=data.user;const {data:profile,error:pe}=await supabaseClient.from('profiles').select('full_name,role,branch_name').eq('id',user.id).single();if(pe)throw pe;
-  if(!profile||!['ceo','branch_user'].includes(profile.role))throw new Error('Your Raysis profile is not configured. Contact the CEO.');
-  session={userId:user.id,email:user.email,role:profile.role,branch:profile.role==='ceo'?'All':profile.branch_name,label:profile.full_name||email};
-  $('loginScreen').classList.add('hidden');$('app').classList.remove('hidden');$('userLabel').textContent=session.label+' • '+(session.branch==='All'?'All branches':session.branch);
-  ['saleBranch','qBranch','stockBranch','usageBranch'].forEach(id=>{if(session.branch!=='All')$(id).value=session.branch;$(id).disabled=session.branch!=='All'});
-  $('accessInfo').textContent=session.branch==='All'?'CEO access: Mansa and Chinsali records.':'Branch access: '+session.branch+' records only.';
-  await loadCloudData();cloudReady=true;setCloudStatus('Cloud: connected',true);init();
- }catch(e){console.error(e);$('loginMessage').textContent='Sign-in/connection failed: '+(e.message||'Please check your details and try again.');if(supabaseClient)await supabaseClient.auth.signOut().catch(()=>{});}
+  await activateSession(data.user);
+ }catch(e){console.error(e);$('loginMessage').textContent='Sign-in/connection failed: '+(e.message||'Please check your details and try again.');}
  finally{$('signInButton').disabled=false}
 }
-async function logout(){cloudReady=false;if(supabaseClient)await supabaseClient.auth.signOut();session=null;$('app').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('loginPassword').value='';$('loginMessage').textContent='Signed out. Your records remain safely stored in Supabase.'}
+async function restoreSession(){
+ const key=SUPABASE_PUBLISHABLE_KEY;
+ if(!key||!key.startsWith('sb_publishable_'))return;
+ try{
+  supabaseClient=window.supabase.createClient(PROJECT_URL,key);
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  if(data.session&&data.session.user){
+   $('loginMessage').textContent='Restoring your secure Raysis session…';
+   await activateSession(data.session.user,true);
+  }
+ }catch(e){
+  console.error('Raysis session restore failed:',e);
+  session=null;cloudReady=false;
+  $('loginScreen').classList.remove('hidden');$('app').classList.add('hidden');
+  $('loginMessage').textContent='Please sign in again. Session could not be restored: '+(e.message||'connection issue');
+ }
+}
+async function logout(){
+ cloudReady=false;offlineMode=false;clearCloudRetry();
+ if(connectivityTimer){clearInterval(connectivityTimer);connectivityTimer=null;}
+ cloudReachable=null;
+ if(session?.userId)localStorage.removeItem('raysis_profile_'+session.userId);
+ if(supabaseClient)await supabaseClient.auth.signOut();
+ session=null;
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ $('dashboard').classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page==='dashboard'));
+ $('usersNav').style.display='none';$('usersTable').innerHTML='';$('app').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('loginPassword').value='';$('loginMessage').textContent='Signed out. Your records remain safely stored in Supabase.';
+}
 async function loadCloudData(){
  setCloudStatus('Cloud: loading…');
  const [sr,qr,mr]=await Promise.all([
@@ -327,57 +556,334 @@ async function loadCloudData(){
   supabaseClient.from('stock_movements').select('*').order('movement_date',{ascending:false})
  ]);
  for(const r of [sr,qr,mr])if(r.error)throw r.error;
- db.sales=(sr.data||[]).map(r=>({id:Number(r.id),branch:r.branch_name,receipt:r.receipt_number,date:r.transaction_date,customer:r.customer_name,phone:r.customer_phone||'',product:r.product_service,total:Number(r.total_amount),paid:Number(r.amount_paid),method:r.payment_method||'Cash',notes:r.notes||'',user:r.recorded_by||'',items:r.items||[],material:r.material_name||'',metres:Number(r.metres_used||0),invoiceNo:r.invoice_number||'INV-'+String(r.id).slice(-7),deliveryNo:r.delivery_note_number||'DN-'+String(r.id).slice(-7),quoteId:r.quotation_id,quoteNumber:r.quotation_number}));
- db.quotes=(qr.data||[]).map(r=>({id:Number(r.id),branch:r.branch_name,number:r.quotation_number,date:r.quotation_date,customer:r.customer_name,contact:r.customer_contact||'',validity:Number(r.validity_days||14),items:r.items||[],terms:r.terms||'',total:Number(r.total_amount),user:r.recorded_by||'',convertedSaleId:r.accepted_sale_id,acceptedDate:r.accepted_date}));
- db.stockMovements=(mr.data||[]).map(r=>({id:Number(r.id),branch:r.branch_name,material:r.material_name,metres:Number(r.quantity_metres),type:r.movement_type,date:r.movement_date,reason:r.reason||'',user:r.recorded_by||''}));
- // Audit entries remain browser-local; business records are loaded from the secured cloud database.
- loadLocal();
+ db.sales=(sr.data||[]).map(r=>({id:Number(r.id),clientOperationId:r.client_operation_id||null,branch:r.branch_name,receipt:r.receipt_number,date:r.transaction_date,customer:r.customer_name,phone:r.customer_phone||'',product:r.product_service,total:Number(r.total_amount),paid:Number(r.amount_paid),method:r.payment_method||(Number(r.amount_paid)>0?'Cash':'Not paid'),notes:r.notes||'',user:r.recorded_by||'',items:r.items||[],material:r.material_name||'',metres:Number(r.metres_used||0),invoiceNo:r.invoice_number||'INV-'+String(r.id).slice(-7),deliveryNo:r.delivery_note_number||'DN-'+String(r.id).slice(-7),quoteId:r.quotation_id,quoteNumber:r.quotation_number,cloudSaved:true}));
+ db.quotes=(qr.data||[]).map(r=>({id:Number(r.id),clientOperationId:r.client_operation_id||null,branch:r.branch_name,number:r.quotation_number,date:r.quotation_date,customer:r.customer_name,contact:r.customer_contact||'',validity:Number(r.validity_days||14),items:r.items||[],terms:r.terms||'',total:Number(r.total_amount),user:r.recorded_by||'',convertedSaleId:r.accepted_sale_id,acceptedDate:r.accepted_date,cloudSaved:true}));
+ db.stockMovements=(mr.data||[]).map(r=>({id:Number(r.id),clientOperationId:r.client_operation_id||null,branch:r.branch_name,material:r.material_name,metres:Number(r.quantity_metres),type:r.movement_type,date:r.movement_date,reason:r.reason||'',user:r.recorded_by||'',cloudSaved:true}));
+ // Restore pending local writes only when their operation UUID is not already present in cloud data.
+ // This avoids showing the same record twice if cloud insertion succeeded just before the browser closed.
+ try{
+  const local=JSON.parse(localStorage.getItem(KEY)||'{}');
+  const appendUnconfirmed=(cloudRows,localRows)=>{
+   const known=new Set(cloudRows.map(x=>x.clientOperationId).filter(Boolean));
+   return (Array.isArray(localRows)?localRows:[]).filter(x=>
+    x.cloudSaved===false&&(!x.clientOperationId||!known.has(x.clientOperationId))
+   );
+  };
+  db.sales.push(...appendUnconfirmed(db.sales,local.sales));
+  db.quotes.push(...appendUnconfirmed(db.quotes,local.quotes));
+  db.stockMovements.push(...appendUnconfirmed(db.stockMovements,local.stockMovements));
+ }catch(e){console.warn('Pending offline queue could not be restored',e);}
+ // Supabase is authoritative after login. Never replace freshly loaded cloud records with a stale browser snapshot.
+ // Local browser storage is retained only as a legacy backup; it is not merged into the live cloud dataset.
 }
-function queueCloudSync(){syncQueue=syncQueue.then(()=>syncCloudData()).catch(e=>{console.error(e);setCloudStatus('Cloud sync error');});}
-async function syncCloudData(){if(!cloudReady||!supabaseClient||!session)return;
- const sales=db.sales.filter(s=>session.branch==='All'||s.branch===session.branch).map(s=>({id:s.id,branch_name:s.branch,receipt_number:s.receipt,transaction_date:s.date,customer_name:s.customer,customer_phone:s.phone||'',product_service:s.product,total_amount:s.total,amount_paid:s.paid,payment_method:s.method||'Cash',notes:s.notes||'',created_by:session.userId,items:s.items||[],material_name:s.material||'',metres_used:Number(s.metres||0),invoice_number:s.invoiceNo||'',delivery_note_number:s.deliveryNo||'',quotation_id:s.quoteId||null,quotation_number:s.quoteNumber||null,recorded_by:s.user||session.label}));
- const quotes=db.quotes.filter(q=>session.branch==='All'||q.branch===session.branch).map(q=>({id:q.id,branch_name:q.branch,quotation_number:q.number,quotation_date:q.date,customer_name:q.customer,customer_contact:q.contact||'',validity_days:q.validity||14,items:q.items||[],terms:q.terms||'',total_amount:q.total,status:q.convertedSaleId?'accepted':'saved',accepted_sale_id:q.convertedSaleId||null,accepted_date:q.acceptedDate||null,created_by:session.userId,recorded_by:q.user||session.label}));
- const movements=db.stockMovements.filter(m=>session.branch==='All'||m.branch===session.branch).map(m=>({id:m.id,branch_name:m.branch,material_name:m.material,movement_type:m.type,quantity_metres:m.metres,movement_date:m.date,reason:m.reason||'',created_by:session.userId,recorded_by:m.user||session.label}));
- for(const [table,rows] of [['sales',sales],['quotations',quotes],['stock_movements',movements]])if(rows.length){const {error}=await supabaseClient.from(table).upsert(rows,{onConflict:'id'});if(error)throw error;}
+function hasPendingCloudWrites(){
+ if(!session)return false;
+ const allowed=s=>session.branch==='All'||s.branch===session.branch;
+ return db.sales.some(s=>!s.cloudSaved&&allowed(s))||
+  db.quotes.some(q=>!q.cloudSaved&&allowed(q))||
+  db.stockMovements.some(m=>!m.cloudSaved&&allowed(m));
+}
+function clearCloudRetry(){
+ if(syncRetryTimer){clearTimeout(syncRetryTimer);syncRetryTimer=null;}
+ syncRetryAttempt=0;
+}
+function scheduleCloudRetry(){
+ if(syncRetryTimer||!cloudReady||!hasPendingCloudWrites())return;
+ const delay=Math.min(60000,5000*Math.pow(2,Math.min(syncRetryAttempt,4)));
+ syncRetryAttempt++;
+ syncRetryTimer=setTimeout(async()=>{
+  syncRetryTimer=null;
+  if(!cloudReady||!hasPendingCloudWrites())return;
+  const reachable=await checkCloudConnectivity();
+  if(reachable)queueCloudSync();
+  else scheduleCloudRetry();
+ },delay);
+}
+function queueCloudSync(){
+ syncQueue=syncQueue.then(async()=>{
+  try{
+   await syncCloudData();
+   syncRetryAttempt=0;
+   if(syncRetryTimer){clearTimeout(syncRetryTimer);syncRetryTimer=null;}
+  }catch(e){
+   console.error('Raysis cloud sync failed; pending records retained for retry:',e);
+   setCloudStatus('Cloud sync error');
+   scheduleCloudRetry();
+  }
+ });
+ return syncQueue;
+}
+async function checkCloudConnectivity(){
+  if(!supabaseClient)return false;
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),7000);
+  try{
+   // Any HTTP response (including 401) proves the Supabase endpoint is reachable.
+   await fetch(PROJECT_URL+'/auth/v1/health',{method:'GET',headers:{apikey:SUPABASE_PUBLISHABLE_KEY},cache:'no-store',signal:controller.signal});
+   const wasReachable=cloudReachable;cloudReachable=true;
+   const statusText=$('cloudStatus')?.textContent||'';
+   if(offlineMode&&!reconnecting){
+    reconnecting=true;
+    try{
+     const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+     if(userError)throw userError;
+     await activateSession(userData.user,false);
+    }catch(e){console.error('Raysis online revalidation failed:',e);setCloudStatus('Cloud: sign-in required');}
+    finally{reconnecting=false;}
+    return true;
+   }
+   if(cloudReady&&(wasReachable===false||statusText.includes('checking connection')||statusText.includes('offline'))){
+    setCloudStatus('Cloud: connected');
+    queueCloudSync();
+    flushV3SaleQueue();
+    flushV3PaymentQueue();
+   }
+   return true;
+  }catch(e){
+   cloudReachable=false;
+   if(cloudReady)setCloudStatus('Cloud: offline');
+   return false;
+  }finally{clearTimeout(timeout);}
+ }
+ function startConnectivityMonitor(){
+  if(connectivityTimer)clearInterval(connectivityTimer);
+  checkCloudConnectivity();
+  connectivityTimer=setInterval(checkCloudConnectivity,15000);
+ }
+ window.addEventListener('offline',()=>{cloudReachable=false;if(cloudReady)setCloudStatus('Cloud: offline');});
+ window.addEventListener('online',()=>{if(cloudReady)setCloudStatus('Cloud: checking connection…');checkCloudConnectivity();});
+async function insertOnce(table,row,operationId){
+ const payload={...row,client_operation_id:operationId};
+ let result=await supabaseClient.from(table).insert(payload).select('*').single();
+ if(result.error&&result.error.code==='23505'){
+  result=await supabaseClient.from(table).select('*').eq('client_operation_id',operationId).single();
+ }
+ if(result.error)throw result.error;
+ return result.data;
+}
+async function syncCloudData(){
+ if(!cloudReady||!supabaseClient||!session)throw new Error('Cloud sync is not ready: active online session required.');
+ const checkpoint=()=>localStorage.setItem(KEY,JSON.stringify(db));
+ const pendingSales=db.sales.filter(s=>!s.cloudSaved&&(session.branch==='All'||s.branch===session.branch));
+ const pendingQuotes=db.quotes.filter(q=>!q.cloudSaved&&(session.branch==='All'||q.branch===session.branch));
+ const pendingMoves=db.stockMovements.filter(m=>!m.cloudSaved&&(session.branch==='All'||m.branch===session.branch));
+ // Persist each operation UUID BEFORE sending its insert. A reload or interrupted
+ // request will therefore retry with the same idempotency key.
+ for(const s of pendingSales){
+  if(!s.clientOperationId)s.clientOperationId=crypto.randomUUID();
+  checkpoint();
+  const row=await insertOnce('sales',{branch_name:s.branch,receipt_number:s.receipt,transaction_date:s.date,customer_name:s.customer,customer_phone:s.phone||'',product_service:s.product,total_amount:s.total,amount_paid:s.paid,payment_method:s.method||'Cash',initial_payment_reference:s.paymentReference||'',notes:s.notes||'',created_by:session.userId,items:s.items||[],material_name:s.material||'',metres_used:Number(s.metres||0),invoice_number:s.invoiceNo||'',delivery_note_number:s.deliveryNo||'',quotation_id:s.quoteId||null,quotation_number:s.quoteNumber||null,recorded_by:s.user||session.label},s.clientOperationId);
+  s.id=Number(row.id);s.cloudSaved=true;checkpoint();
+ }
+ for(const q of pendingQuotes){
+  if(!q.clientOperationId)q.clientOperationId=crypto.randomUUID();
+  checkpoint();
+  const row=await insertOnce('quotations',{branch_name:q.branch,quotation_number:q.number,quotation_date:q.date,customer_name:q.customer,customer_contact:q.contact||'',validity_days:q.validity||14,items:q.items||[],terms:q.terms||'',total_amount:q.total,status:'saved',created_by:session.userId,recorded_by:q.user||session.label},q.clientOperationId);
+  q.id=Number(row.id);q.cloudSaved=true;checkpoint();
+ }
+ for(const m of pendingMoves){
+  if(!m.clientOperationId)m.clientOperationId=crypto.randomUUID();
+  checkpoint();
+  const row=await insertOnce('stock_movements',{branch_name:m.branch,material_name:m.material,movement_type:m.type,quantity_metres:m.metres,movement_date:m.date,reason:m.reason||'',created_by:session.userId,recorded_by:m.user||session.label},m.clientOperationId);
+  m.id=Number(row.id);m.cloudSaved=true;checkpoint();
+ }
+ if(hasPendingCloudWrites())throw new Error('Some records are still pending cloud upload.');
  setCloudStatus('Cloud: synced',true);
 }
+const airtelStatusLabel=status=>status==='verified'?'Verified':status==='disputed'?'Disputed':'Unverified';
+async function loadAirtelReconciliation(){
+ if(!session||!supabaseClient)return;
+ const host=$('airtelReconciliationTable');host.innerHTML='<div class="empty">Loading Airtel payments…</div>';
+ const {data,error}=await supabaseClient.rpc('raysis_list_airtel_reconciliation');
+ if(error){host.innerHTML='<div class="empty">Could not load reconciliation records: '+esc(error.message)+'</div>';return;}
+ const rows=data||[];
+ const counts={unverified:0,verified:0,disputed:0},verifiedValue=rows.filter(x=>x.reconciliation_status==='verified').reduce((n,x)=>n+Number(x.amount||0),0);
+ rows.forEach(x=>counts[x.reconciliation_status]=(counts[x.reconciliation_status]||0)+1);
+ $('airtelUnverified').textContent=counts.unverified||0;
+ $('airtelVerified').textContent=counts.verified||0;
+ $('airtelDisputed').textContent=counts.disputed||0;
+ $('airtelVerifiedValue').textContent=money(verifiedValue);
+ if(!rows.length){host.innerHTML='<div class="empty">No Airtel Money payments found for your permitted branch.</div>';return;}
+ host.innerHTML='<table><thead><tr><th>Receipt / date</th><th>Branch</th><th>Customer / phone</th><th>Amount</th><th>Airtel reference</th><th>Status</th><th>Verification note</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>{
+  const status=x.reconciliation_status||'unverified',tagClass=status==='verified'?'paid':status==='disputed'?'unpaid':'partial';
+  const actions=status==='disputed'?'<button class="small secondary" onclick="setAirtelReconciliation('+Number(x.payment_id)+',\'unverified\')">Reopen</button>':status==='verified'?'<button class="small secondary" onclick="setAirtelReconciliation('+Number(x.payment_id)+',\'unverified\')">Reopen</button>':'<button class="small" onclick="setAirtelReconciliation('+Number(x.payment_id)+',\'verified\')">Verify</button> <button class="small warn" onclick="setAirtelReconciliation('+Number(x.payment_id)+',\'disputed\')">Dispute</button>';
+  return '<tr><td><b>'+esc(x.receipt_number)+'</b><div class="muted">'+esc(x.transaction_date||'')+' • Payment #'+Number(x.payment_id)+'</div></td><td>'+esc(x.branch_name)+'</td><td>'+esc(x.customer_name)+'<div class="muted">'+esc(x.customer_phone||'')+'</div></td><td>'+money(x.amount)+'</td><td>'+esc(x.reference_number||'')+'</td><td><span class="tag '+tagClass+'">'+airtelStatusLabel(status)+'</span>'+(x.verified_at?'<div class="muted">Verified by: '+esc(x.verified_by_name||'Staff account')+'</div><div class="muted">Verified: '+esc(new Date(x.verified_at).toLocaleString())+'</div>':'')+'</td><td>'+esc(x.verification_note||'—')+'</td><td>'+actions+'</td></tr>';
+ }).join('')+'</tbody></table>';
+}
+async function setAirtelReconciliation(paymentId,status){
+ if(!session)return;
+ if(status==='verified'&&!confirm('Confirm you matched the amount, phone and transaction reference against the official Airtel Money statement.\\n\\nMark this Airtel payment as VERIFIED?'))return;
+ let note='';
+ if(status==='disputed'){note=prompt('Explain why this payment is disputed:','');if(note===null)return;if(!note.trim()){alert('A reason is required for a disputed payment.');return;}}
+ if(status==='unverified'&&!confirm('Reopen this payment and remove its verification?'))return;
+ const {error}=await supabaseClient.rpc('raysis_set_airtel_reconciliation',{p_payment_id:paymentId,p_status:status,p_note:note});
+ if(error){alert('Could not update reconciliation status: '+error.message);return;}
+ await loadAirtelReconciliation();
+ alert('Airtel payment status updated to '+airtelStatusLabel(status)+'.');
+}
+
 function log(action,detail){db.audit.unshift({id:Date.now()+Math.random(),date:new Date().toLocaleString(),user:session?.label||'System',branch:session?.branch||'All',action,detail});persist()}
 function visibleSales(){return db.sales.filter(s=>session.branch==='All'||s.branch===session.branch)}
 function visibleQuotes(){return db.quotes.filter(q=>session.branch==='All'||q.branch===session.branch)}
-function showPage(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='dashboard')renderDashboard();if(id==='sales')renderSales();if(id==='quotations')renderQuotes();if(id==='search')renderSearch();if(id==='audit')renderAudit();if(id==='performance')renderPerformance();if(id==='inventory')renderInventory()}
+function showPage(id,btn){if(!session)return;if(id==='users'&&session.role!=='ceo'){alert('User administration is restricted to the CEO account.');id='dashboard'}const page=$(id);if(!page||!page.classList.contains('page'))return;document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));page.classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='dashboard')renderDashboard();if(id==='sales')renderSales();if(id==='quotations')renderQuotes();if(id==='search')renderSearch();if(id==='audit')renderAudit();if(id==='corrections')loadCorrectionRequests();if(id==='users')loadStaffUsers();if(id==='performance')renderPerformance();if(id==='inventory')renderInventory();if(id==='retail')renderRetail();if(id==='airtel')loadAirtelReconciliation()}
 function init(){$('saleDate').value=today();$('qDate').value=today();renderDashboard();renderSales();renderQuotes();renderSearch();renderAudit();$('reportDate').value=today();renderPerformance();renderInventory()}
 function paymentStatus(s){return s.paid>=s.total?'Paid':s.paid>0?'Partially paid':'Unpaid'}
 function tag(status){return '<span class="tag '+(status==='Paid'?'paid':status==='Unpaid'?'unpaid':'partial')+'">'+status+'</span>'}
-function salesRows(arr){if(!arr.length)return '<div class="empty">No transactions found.</div>';return '<table><thead><tr><th>Date / Receipt</th><th>Branch</th><th>Customer</th><th>Product / service</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Recorded by</th><th>Documents</th></tr></thead><tbody>'+arr.map(s=>`<tr><td>${esc(s.date)}<div class="muted">${esc(s.receipt)}</div></td><td>${esc(s.branch)}</td><td>${esc(s.customer)}<div class="muted">${esc(s.phone)}</div></td><td>${esc(s.product)}<div class="muted">${esc(s.notes||'')}</div></td><td>${money(s.total)}</td><td>${money(s.paid)}</td><td>${money(Math.max(0,s.total-s.paid))}</td><td>${tag(paymentStatus(s))}</td><td>${esc(s.user)}</td><td><button class="small" onclick="downloadSaleDocument(${s.id},'invoice')">Invoice PDF</button> <button class="small secondary" onclick="downloadSaleDocument(${s.id},'delivery')">Delivery PDF</button></td></tr>`).join('')+'</tbody></table>'}
+const PENDING_PAYMENTS_KEY='raysis_pending_payments_v1';
+function readPendingPayments(){try{const v=JSON.parse(localStorage.getItem(PENDING_PAYMENTS_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return []}}
+async function recordAdditionalPayment(saleId){
+ if(!session||!cloudReady||!supabaseClient){alert('Additional payments require an active online Raysis cloud session. No payment has been recorded.');return}
+ const sale=db.sales.find(x=>Number(x.id)===Number(saleId));
+ if(!sale||!sale.cloudSaved){alert('This sale is not yet confirmed in the cloud. Sync it before recording an additional payment.');return}
+ const balance=Math.max(0,Number(sale.total)-Number(sale.paid));
+ if(balance<=0){alert('This sale is already fully paid.');return}
+ const identity='CUSTOMER: '+sale.customer+'\nRECEIPT: '+sale.receipt+'\nSALE TOTAL: '+money(sale.total)+'\nALREADY PAID: '+money(sale.paid)+'\nOUTSTANDING: '+money(balance);
+ if(!confirm('CONFIRM THE CORRECT SALE BEFORE RECORDING PAYMENT\n\n'+identity+'\n\nContinue with this exact sale?'))return;
+ const pending=readPendingPayments();
+ let op=pending.find(x=>Number(x.saleId)===Number(saleId));
+ if(op){
+  if(!confirm('A payment attempt for '+money(op.amount)+' is still pending for receipt '+sale.receipt+'. Retry the same payment safely?'))return;
+ }else{
+  const raw=prompt('Outstanding balance: '+money(balance)+'\nEnter additional payment amount (K):');
+  if(raw===null)return;
+  const amount=Number(raw);
+  if(!Number.isFinite(amount)||amount<=0||amount>balance){alert('Enter an amount greater than zero and not exceeding '+money(balance)+'.');return}
+  const method=prompt('Payment method (Cash, Airtel Money, Bank Transfer, etc.):','Cash');
+  if(method===null)return;
+  if(!method.trim()){alert('Payment method is required.');return}
+  let reference='',phone='';
+  if(method.trim().toLowerCase()==='airtel money'){
+   phone=prompt('Enter the customer Airtel Money phone number:','');
+   if(phone===null)return;
+   if(!phone.trim()){alert('Airtel Money customer phone number is required. No payment has been recorded.');return}
+   reference=prompt('Enter the Airtel Money transaction reference supplied by the customer:','');
+   if(reference===null)return;
+   if(!reference.trim()){alert('Airtel Money transaction reference is required. No payment has been recorded.');return}
+  }else{
+   reference=prompt('Payment reference (optional):','');
+   if(reference===null)return;
+  }
+  op={saleId:Number(saleId),amount,method:method.trim(),reference:reference.trim(),customerPhone:phone.trim(),notes:'Additional payment for '+sale.receipt,clientOperationId:crypto.randomUUID()};
+  pending.push(op);localStorage.setItem(PENDING_PAYMENTS_KEY,JSON.stringify(pending));
+ }
+ setCloudStatus('Cloud: recording payment…');
+ const {data,error}=await supabaseClient.rpc('raysis_record_additional_payment',{
+  p_sale_id:op.saleId,p_amount:op.amount,p_payment_method:op.method,
+  p_client_operation_id:op.clientOperationId,p_reference_number:op.reference||'',p_notes:op.notes||'',p_customer_phone:op.customerPhone||''
+ });
+ if(error){
+  console.error('Additional payment failed; retry key retained:',error);
+  setCloudStatus('Cloud sync pending');
+  alert('Payment confirmation was not received. The payment attempt is safely retained on this device with the same retry ID. Do not enter it again. Check your connection, then use Record payment to retry.');
+  return;
+ }
+ const {data:updated,error:readError}=await supabaseClient.from('sales').select('amount_paid,total_amount').eq('id',op.saleId).single();
+ if(readError){
+  console.error('Payment saved but sale balance refresh failed:',readError);
+  setCloudStatus('Cloud: payment saved; refresh needed');
+  alert('Payment was accepted by the cloud (payment ID '+data+'), but the updated balance could not be loaded. Refresh the app when connected; do not submit this payment again.');
+  return;
+ }
+ sale.paid=Number(updated.amount_paid);sale.total=Number(updated.total_amount);
+ localStorage.setItem(PENDING_PAYMENTS_KEY,JSON.stringify(readPendingPayments().filter(x=>x.clientOperationId!==op.clientOperationId)));
+ persist();renderSales();renderDashboard();renderSearch();renderPerformance();
+ setCloudStatus('Cloud: synced',true);
+ alert('Additional payment recorded and confirmed. Payment ID: '+data+'. New balance: '+money(Math.max(0,sale.total-sale.paid))+'.');
+}
+function salesRows(arr){if(!arr.length)return '<div class="empty">No transactions found.</div>';return '<table><thead><tr><th>Date / Receipt</th><th>Branch</th><th>Customer</th><th>Product / service</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Recorded by</th><th>Documents / payments</th></tr></thead><tbody>'+arr.map(s=>`<tr><td>${esc(s.date)}<div class="muted">${esc(s.receipt)}</div></td><td>${esc(s.branch)}</td><td>${esc(s.customer)}<div class="muted">${esc(s.phone)}</div></td><td>${esc(s.product)}<div class="muted">${esc(s.notes||'')}</div></td><td>${money(s.total)}</td><td>${money(s.paid)}</td><td>${money(Math.max(0,s.total-s.paid))}</td><td>${tag(paymentStatus(s))}</td><td>${esc(s.user)}</td><td><button class="small" onclick="downloadSaleDocument(${s.id},'invoice')">Invoice PDF</button> <button class="small secondary" onclick="downloadSaleDocument(${s.id},'delivery')">Delivery PDF</button> ${s.cloudSaved&&s.paid<s.total?'<button class="small" onclick="recordAdditionalPayment('+s.id+')">Record payment</button>':''}</td></tr>`).join('')+'</tbody></table>'}
 function renderDashboard(){if(!session)return;const a=visibleSales(),total=a.reduce((n,s)=>n+s.total,0),bal=a.reduce((n,s)=>n+Math.max(0,s.total-s.paid),0);$('statSales').textContent=money(total);$('statBalance').textContent=money(bal);$('statCount').textContent=a.length;$('statQuotes').textContent=visibleQuotes().length;$('recentTable').innerHTML=salesRows(a.slice(0,8))}
-function saveSale(){const total=Number($('saleTotal').value),paid=Number($('salePaid').value||0),branch=$('saleBranch').value;if(!session)return;if(!total||total<0||paid<0||paid>total){alert('Enter a valid total and payment. Amount paid cannot exceed the total.');return}if(!$('saleCustomer').value.trim()||!$('saleProduct').value.trim()){alert('Enter customer name and product/service.');return}const material=$('saleMaterial').value.trim(),metres=Number($('saleMetres').value||0);if(metres<0||(!material&&metres>0)||(material&&metres<=0)){alert('If you enter material, also enter metres used. Metres cannot be negative.');return}if(material&&metres>stockBalance(branch,material)){alert('Insufficient '+material+' stock in '+branch+'. Available: '+stockBalance(branch,material).toFixed(2)+' m. Receive stock first.');return}const saleId=Date.now(),receipt=$('saleReceipt').value.trim()||'RYS-'+branch.slice(0,1).toUpperCase()+'-'+saleId.toString().slice(-7);const s={id:saleId,branch,material,metres,receipt,date:$('saleDate').value||today(),customer:$('saleCustomer').value.trim(),phone:$('salePhone').value.trim(),product:$('saleProduct').value.trim(),items:[{description:$('saleProduct').value.trim(),qty:1,price:total}],total,paid,method:$('saleMethod').value,notes:$('saleNotes').value.trim(),user:session.label,invoiceNo:'INV-'+branch.slice(0,1).toUpperCase()+'-'+saleId.toString().slice(-7),deliveryNo:'DN-'+branch.slice(0,1).toUpperCase()+'-'+saleId.toString().slice(-7)};db.sales.unshift(s);if(material&&metres>0)db.stockMovements.unshift({id:Date.now()+1,date:s.date,branch,material,metres,type:'use',reason:'Sale '+s.receipt,user:session.label});log('Sale recorded',s.receipt+' • '+s.customer+' • '+money(total));persist();clearSale();renderSales();renderDashboard();renderSearch();alert('Transaction saved. You can now download its Invoice PDF and Delivery Note PDF from the transaction record.')}
-function clearSale(){['saleReceipt','saleCustomer','salePhone','saleProduct','saleTotal','saleNotes','saleMaterial','saleMetres'].forEach(id=>$(id).value='');$('salePaid').value='0';$('saleDate').value=today()}
+async function saveSale(){const total=Number($('saleTotal').value),paid=Number($('salePaid').value||0),branch=$('saleBranch').value;if(!session)return;if(!total||total<0||paid<0||paid>total){alert('Enter a valid total and payment. Amount paid cannot exceed the total.');return}if(!$('saleCustomer').value.trim()||!$('saleProduct').value.trim()){alert('Enter customer name and product/service.');return}const paymentMethod=$('saleMethod').value,paymentReference=$('salePaymentReference').value.trim();if(paid>0&&paymentMethod.toLowerCase()==='airtel money'&&!paymentReference){alert('Enter the Airtel Money transaction reference supplied by the customer.');return}if(paid>0&&paymentMethod.toLowerCase()==='airtel money'&&!$('salePhone').value.trim()){alert('Enter the customer phone number used for the Airtel Money payment.');return}const material=$('saleMaterial').value.trim(),metres=Number($('saleMetres').value||0);if(metres<0||(!material&&metres>0)||(material&&metres<=0)){alert('If you enter material, also enter metres used. Metres cannot be negative.');return}if(material&&metres>stockBalance(branch,material)){alert('Insufficient '+material+' stock in '+branch+'. Available: '+stockBalance(branch,material).toFixed(2)+' m. Receive stock first.');return}const saleId=Date.now(),receipt=$('saleReceipt').value.trim()||'RYS-'+branch.slice(0,1).toUpperCase()+'-'+saleId.toString().slice(-7);const s={id:saleId,clientOperationId:crypto.randomUUID(),cloudSaved:false,branch,material,metres,receipt,date:$('saleDate').value||today(),customer:$('saleCustomer').value.trim(),phone:$('salePhone').value.trim(),product:$('saleProduct').value.trim(),items:[{description:$('saleProduct').value.trim(),qty:1,price:total}],total,paid,method:paymentMethod,paymentReference,notes:$('saleNotes').value.trim(),user:session.label,invoiceNo:'INV-'+branch.slice(0,1).toUpperCase()+'-'+saleId.toString().slice(-7),deliveryNo:'DN-'+branch.slice(0,1).toUpperCase()+'-'+saleId.toString().slice(-7)};db.sales.unshift(s);if(material&&metres>0)db.stockMovements.unshift({id:Date.now()+1,clientOperationId:crypto.randomUUID(),cloudSaved:false,date:s.date,branch,material,metres,type:'use',reason:'Sale '+s.receipt,user:session.label});log('Sale recorded',s.receipt+' • '+s.customer+' • '+money(total));persist();clearSale();renderSales();renderDashboard();renderSearch();if(cloudReady){setCloudStatus('Cloud: syncing…');await syncQueue;if(s.cloudSaved){alert('Transaction saved and confirmed in Raysis cloud. Receipt: '+s.receipt+'. You can now download its Invoice PDF and Delivery Note PDF.');}else{setCloudStatus('Cloud sync pending');alert('Transaction saved on this device, but cloud confirmation has not been received. It remains pending for automatic retry. Receipt: '+s.receipt+'. Do not enter it again.');}}else{setCloudStatus('Cloud: offline');alert('Transaction saved on this device only. Cloud sync is pending until connection is restored. Receipt: '+s.receipt+'. Do not enter it again.');}}
+function clearSale(){['saleReceipt','saleCustomer','salePhone','saleProduct','saleTotal','saleNotes','saleMaterial','saleMetres','salePaymentReference'].forEach(id=>$(id).value='');$('salePaid').value='0';$('saleDate').value=today()}
 function renderSales(){$('salesTable').innerHTML=salesRows(visibleSales().slice(0,30))}
 
+function downloadPerformanceCSV(){
+ if(!session)return;
+ const quote=value=>{
+  let text=String(value??'');
+  if(/^[\s\u0000-\u001f]*[=+@-]/.test(text))text="'"+text;
+  return '"'+text.replace(/"/g,'""')+'"';
+ };
+ const lines=[];
+ lines.push([quote('Raysis Branch Performance Report')].join(','));
+ lines.push([quote('Period'),quote($('reportPeriod').selectedOptions[0]?.textContent||''),quote($('reportRange').textContent||'')].join(','));
+ lines.push([]);
+ lines.push([quote('Metric'),quote('Value')].join(','));
+ [['Recorded sales',$('reportSales').textContent],['Money collected',$('reportCollected').textContent],['Outstanding balance',$('reportOutstanding').textContent],['Jobs / transactions',$('reportJobs').textContent]].forEach(row=>lines.push(row.map(quote).join(',')));
+ const sections=[['Branch financial comparison','branchPerformanceTable'],['V3 cash collections by payment method','v3CollectionBreakdown'],['Unified cashbook','unifiedCashbookTable'],['Material consumption','periodMaterialUsage']];
+ sections.forEach(([heading,id])=>{
+  lines.push([]);lines.push([quote(heading)]);
+  const table=$(id)?.querySelector('table');
+  if(!table){lines.push([quote('No data available')]);return;}
+  table.querySelectorAll('tr').forEach(tr=>lines.push(Array.from(tr.cells).map(cell=>quote(cell.innerText.trim())).join(',')));
+ });
+ const blob=new Blob(['\\ufeff'+lines.join('\\r\\n')],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Raysis_Branch_Performance_'+( $('reportDate').value||today())+'.csv';
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function reportBounds(period,refDate){
   const d=new Date(refDate+'T12:00:00');let start=new Date(d),end=new Date(d);
   if(period==='daily'){start.setHours(0,0,0,0);end.setHours(23,59,59,999)}
   else if(period==='weekly'){const day=(d.getDay()+6)%7;start.setDate(d.getDate()-day);start.setHours(0,0,0,0);end=new Date(start);end.setDate(start.getDate()+6);end.setHours(23,59,59,999)}
   else if(period==='monthly'){start=new Date(d.getFullYear(),d.getMonth(),1);end=new Date(d.getFullYear(),d.getMonth()+1,0,23,59,59,999)}
   else {start=new Date(d.getFullYear(),0,1);end=new Date(d.getFullYear(),11,31,23,59,59,999)}
-  const fmt=x=>x.toISOString().slice(0,10);return {from:fmt(start),to:fmt(end)};
+  const fmt=x=>[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
+  return {from:fmt(start),to:fmt(end),fromISO:start.toISOString(),toISO:end.toISOString()};
 }
-function renderPerformance(){
-  if(!session)return;
-  const ref=$('reportDate').value||today(),period=$('reportPeriod').value,b=reportBounds(period,ref);
-  const sales=visibleSales().filter(s=>s.date>=b.from&&s.date<=b.to);
-  const total=sales.reduce((n,s)=>n+(Number(s.total)||0),0),paid=sales.reduce((n,s)=>n+(Number(s.paid)||0),0),balance=sales.reduce((n,s)=>n+Math.max(0,(Number(s.total)||0)-(Number(s.paid)||0)),0);
-  $('reportRange').textContent='Period: '+b.from+' to '+b.to;
-  $('reportSales').textContent=money(total);$('reportCollected').textContent=money(paid);$('reportOutstanding').textContent=money(balance);$('reportJobs').textContent=sales.length;
-  const branches=session.branch==='All'?['Mansa','Chinsali']:[session.branch];
-  $('branchPerformanceTable').innerHTML='<table><thead><tr><th>Branch</th><th>Jobs</th><th>Recorded sales</th><th>Collected</th><th>Outstanding</th></tr></thead><tbody>'+branches.map(branch=>{
-    const a=sales.filter(s=>s.branch===branch),t=a.reduce((n,s)=>n+(Number(s.total)||0),0),p=a.reduce((n,s)=>n+(Number(s.paid)||0),0),bal=a.reduce((n,s)=>n+Math.max(0,(Number(s.total)||0)-(Number(s.paid)||0)),0);
-    return '<tr><td><b>'+branch+'</b></td><td>'+a.length+'</td><td>'+money(t)+'</td><td>'+money(p)+'</td><td>'+money(bal)+'</td></tr>';
-  }).join('')+'</tbody></table>';
-  const usage=(db.stockMovements||[]).filter(m=>m.type==='use'&&m.date>=b.from&&m.date<=b.to&&(session.branch==='All'||m.branch===session.branch));
-  const byMaterial={};usage.forEach(m=>{byMaterial[m.material]=(byMaterial[m.material]||0)+Number(m.metres||0)});
-  const names=Object.keys(byMaterial);
-  $('periodMaterialUsage').innerHTML=names.length?'<table><thead><tr><th>Material</th><th>Metres used</th></tr></thead><tbody>'+names.map(n=>'<tr><td>'+esc(n)+'</td><td>'+byMaterial[n].toFixed(2)+' m</td></tr>').join('')+'</tbody></table>':'<div class="empty">No material usage recorded for this period.</div>';
+async function renderPerformance(){
+ if(!session)return;
+ const ref=$('reportDate').value||today(),period=$('reportPeriod').value,b=reportBounds(period,ref);
+ const printSales=visibleSales().filter(s=>s.date>=b.from&&s.date<=b.to);
+ let retail=[],handsets=[],v3Payments=[],cashbookRows=[],cashbookAvailable=true,cashbookError='',v3Available=true,v3Error='';
+ if(cloudReady&&supabaseClient){
+  const [rr,hr,pr]=await Promise.all([
+   supabaseClient.from('retail_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.fromISO).lte('created_at',b.toISO),
+   supabaseClient.from('phone_sales').select('id,branch_name,created_at,total_amount,amount_paid,receipt_number').gte('created_at',b.fromISO).lte('created_at',b.toISO),
+   supabaseClient.from('v3_retail_payments').select('id,branch_name,sale_type,sale_id,amount,payment_method,created_at,reference_number').gte('created_at',b.fromISO).lte('created_at',b.toISO)
+  ]);
+  const err=[rr.error,hr.error,pr.error].find(Boolean);
+  if(err){v3Available=false;v3Error=err.message||String(err);}else{retail=rr.data||[];handsets=hr.data||[];v3Payments=pr.data||[];}
+  const cb=await supabaseClient.from('raysis_unified_cashbook').select('source_system,sale_type,payment_id,sale_id,branch_name,receipt_number,customer_name,customer_phone,amount,payment_method,reference_number,notes,received_by,payment_date').gte('payment_date',b.fromISO).lte('payment_date',b.toISO).order('payment_date',{ascending:false}).range(0,9999);
+  if(cb.error){cashbookAvailable=false;cashbookError=cb.error.message||String(cb.error);}else{cashbookRows=cb.data||[];}
+ }else{v3Available=false;v3Error='Connect to Supabase to load V3 retail, handset and payment ledger totals.';cashbookAvailable=false;cashbookError='Connect to Supabase to load the unified cashbook.';}
+ const inRange=x=>{const stamp=Date.parse(x.created_at||'');return Number.isFinite(stamp)&&stamp>=Date.parse(b.fromISO)&&stamp<=Date.parse(b.toISO);};
+ retail=retail.filter(inRange);handsets=handsets.filter(inRange);
+ const totalPrint=printSales.reduce((n,s)=>n+(Number(s.total)||0),0);
+ const paidPrint=cashbookAvailable?cashbookRows.filter(p=>p.source_system==='V2_PRINT').reduce((n,p)=>n+Number(p.amount||0),0):printSales.reduce((n,s)=>n+(Number(s.paid)||0),0);
+ const balPrint=printSales.reduce((n,s)=>n+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0);
+ const totalRetail=retail.reduce((n,s)=>n+Number(s.total_amount||0),0);
+ const totalHandsets=handsets.reduce((n,s)=>n+Number(s.total_amount||0),0);
+ const paidV3=v3Payments.reduce((n,p)=>n+Number(p.amount||0),0);
+ const balV3=[...retail,...handsets].reduce((n,s)=>n+Math.max(0,Number(s.total_amount||0)-Number(s.amount_paid||0)),0);
+ const total=totalPrint+totalRetail+totalHandsets,paid=cashbookAvailable?cashbookRows.reduce((n,p)=>n+Number(p.amount||0),0):paidPrint+paidV3,balance=balPrint+balV3;
+ const count=printSales.length+retail.length+handsets.length;
+ $('reportRange').textContent='Period: '+b.from+' to '+b.to;
+ $('reportSales').textContent=money(total);$('reportCollected').textContent=money(paid);$('reportOutstanding').textContent=money(balance);$('reportJobs').textContent=count;
+ const branches=session.branch==='All'?['Mansa','Chinsali']:[session.branch];
+ $('branchPerformanceTable').innerHTML='<table><thead><tr><th>Branch</th><th>Print jobs</th><th>Print sales</th><th>Retail sales</th><th>Handset sales</th><th>Total sales</th><th>V3 receipts</th><th>Total collected</th><th>Outstanding</th></tr></thead><tbody>'+branches.map(branch=>{
+  const ps=printSales.filter(s=>s.branch===branch),rs=retail.filter(s=>s.branch_name===branch),hs=handsets.filter(s=>s.branch_name===branch),payments=v3Payments.filter(p=>p.branch_name===branch);
+  const pt=ps.reduce((n,s)=>n+Number(s.total||0),0),pp=cashbookAvailable?cashbookRows.filter(p=>p.source_system==='V2_PRINT'&&p.branch_name===branch).reduce((n,p)=>n+Number(p.amount||0),0):ps.reduce((n,s)=>n+Number(s.paid||0),0),rt=rs.reduce((n,s)=>n+Number(s.total_amount||0),0),ht=hs.reduce((n,s)=>n+Number(s.total_amount||0),0),vp=payments.reduce((n,p)=>n+Number(p.amount||0),0),ob=ps.reduce((n,s)=>n+Math.max(0,Number(s.total||0)-Number(s.paid||0)),0)+[...rs,...hs].reduce((n,s)=>n+Math.max(0,Number(s.total_amount||0)-Number(s.amount_paid||0)),0);
+  return '<tr><td><b>'+branch+'</b></td><td>'+ps.length+'</td><td>'+money(pt)+'</td><td>'+money(rt)+'</td><td>'+money(ht)+'</td><td><b>'+money(pt+rt+ht)+'</b></td><td>'+money(vp)+'</td><td>'+money(pp+vp)+'</td><td>'+money(ob)+'</td></tr>';
+ }).join('')+'</tbody></table>'+(v3Available?'':'<div class="note">V3 finance data unavailable: '+esc(v3Error)+' Apply the V3 migrations and check branch permissions. Printing figures above remain available.</div>');
+ const paymentMethods=['Cash','Airtel Money','Mobile Money','Bank transfer','Other'];
+ const knownMethods=paymentMethods.slice(0,-1).map(m=>m.toLowerCase());
+ const paymentBreakdown=branches.map(branch=>{
+  const rows=v3Payments.filter(p=>p.branch_name===branch);
+  const cells=paymentMethods.map(method=>{
+   const amount=rows.filter(p=>{
+    const normalized=String(p.payment_method||'').trim().toLowerCase();
+    return method==='Other'?!knownMethods.includes(normalized):normalized===method.toLowerCase();
+   }).reduce((n,p)=>n+Number(p.amount||0),0);
+   return '<td>'+money(amount)+'</td>';
+  }).join('');
+  return '<tr><td><b>'+branch+'</b></td>'+cells+'<td><b>'+money(rows.reduce((n,p)=>n+Number(p.amount||0),0))+'</b></td></tr>';
+ }).join('');
+ $('v3CollectionBreakdown').innerHTML='<table><thead><tr><th>Branch</th>'+paymentMethods.map(m=>'<th>'+m+'</th>').join('')+'<th>Total V3 receipts</th></tr></thead><tbody>'+paymentBreakdown+'</tbody></table>'+(v3Available?'':'<div class="note">V3 payment-method breakdown unavailable: '+esc(v3Error)+'</div>');
+ const cashbookTotal=cashbookRows.reduce((n,p)=>n+Number(p.amount||0),0);
+ $('unifiedCashbookTable').innerHTML=cashbookAvailable?(cashbookRows.length?'<table><thead><tr><th>Payment date</th><th>Branch</th><th>Source</th><th>Receipt</th><th>Customer</th><th>Amount</th><th>Method</th><th>Reference</th><th>Received by</th></tr></thead><tbody>'+cashbookRows.map(p=>'<tr><td>'+esc(new Date(p.payment_date).toLocaleString())+'</td><td>'+esc(p.branch_name)+'</td><td>'+esc(p.source_system.replace('_',' '))+'</td><td>'+esc(p.receipt_number||('Sale #'+p.sale_id))+'</td><td>'+esc(p.customer_name||'—')+'<div class="muted">'+esc(p.customer_phone||'')+'</div></td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method||'—')+'</td><td>'+esc(p.reference_number||'—')+'</td><td>'+esc(p.received_by||'—')+'</td></tr>').join('')+'</tbody><tfoot><tr><th colspan="5">Total collected ('+cashbookRows.length+' entries'+(cashbookRows.length===10000?', latest 10,000 shown':'')+')</th><th>'+money(cashbookTotal)+'</th><th colspan="3"></th></tr></tfoot></table>':'<div class="empty">No payments recorded in the selected period.</div>'):'<div class="note">Unified cashbook unavailable: '+esc(cashbookError)+'. Apply migration 202612200002_raysis_v3_unified_cashbook.sql, then refresh.</div>';
+ const usage=(db.stockMovements||[]).filter(m=>m.type==='use'&&m.date>=b.from&&m.date<=b.to&&(session.branch==='All'||m.branch===session.branch));
+ const byMaterial={};usage.forEach(m=>{byMaterial[m.material]=(byMaterial[m.material]||0)+Number(m.metres||0)});
+ const names=Object.keys(byMaterial);
+ $('periodMaterialUsage').innerHTML=names.length?'<table><thead><tr><th>Material</th><th>Metres used</th></tr></thead><tbody>'+names.map(n=>'<tr><td>'+esc(n)+'</td><td>'+byMaterial[n].toFixed(2)+' m</td></tr>').join('')+'</tbody></table>':'<div class="empty">No material usage recorded for this period.</div>';
 }
 function stockBalance(branch,material){
   return (db.stockMovements||[]).filter(m=>m.branch===branch&&m.material.toLowerCase()===material.toLowerCase()).reduce((n,m)=>n+(m.type==='receive'?Number(m.metres): -Number(m.metres)),0);
@@ -386,7 +892,7 @@ function receiveStock(){
   if(!session)return;const branch=$('stockBranch').value,material=$('stockMaterial').value.trim(),metres=Number($('stockReceived').value);
   if(!material||!Number.isFinite(metres)||metres<=0){alert('Enter a material name and a quantity greater than zero.');return}
   if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive stock for your permitted branch.');return}
-  db.stockMovements.unshift({id:Date.now(),date:today(),branch,material,metres,type:'receive',reason:'Stock received',user:session.label});
+  db.stockMovements.unshift({id:Date.now(),clientOperationId:crypto.randomUUID(),cloudSaved:false,date:today(),branch,material,metres,type:'receive',reason:'Stock received',user:session.label});
   log('Stock received',branch+' • '+material+' • '+metres.toFixed(2)+' m');persist();
   $('stockMaterial').value='';$('stockReceived').value='';renderInventory();renderPerformance();alert('Stock receipt recorded.');
 }
@@ -395,10 +901,53 @@ function recordStockUsage(){
   if(!material||!Number.isFinite(metres)||metres<=0){alert('Enter a material name and metres used greater than zero.');return}
   if(session.branch!=='All'&&branch!==session.branch){alert('You can only record usage for your permitted branch.');return}
   const available=stockBalance(branch,material);if(metres>available){alert('Insufficient '+material+' stock in '+branch+'. Available: '+available.toFixed(2)+' m.');return}
-  db.stockMovements.unshift({id:Date.now(),date:today(),branch,material,metres,type:'use',reason:reason||'Manual usage',user:session.label});
+  db.stockMovements.unshift({id:Date.now(),clientOperationId:crypto.randomUUID(),cloudSaved:false,date:today(),branch,material,metres,type:'use',reason:reason||'Manual usage',user:session.label});
   log('Material used',branch+' • '+material+' • '+metres.toFixed(2)+' m • '+(reason||'Manual usage'));persist();
   $('usageMaterial').value='';$('usageMetres').value='';$('usageReason').value='';renderInventory();renderPerformance();alert('Material usage recorded and deducted from branch stock.');
 }
+async function refreshInventory(){
+  if(!session||!supabaseClient||!cloudReady){
+    alert('Connect to Raysis cloud before refreshing stock. Your locally pending stock movements will remain saved.');
+    return;
+  }
+  const button=document.querySelector('#inventory .panel-head button[onclick="refreshInventory()"]');
+  if(button){button.disabled=true;button.textContent='Refreshing…';}
+  try{
+    const {data,error}=await supabaseClient.from('stock_movements').select('*').order('movement_date',{ascending:false}).order('created_at',{ascending:false});
+    if(error)throw error;
+    const cloudRows=(data||[]).map(r=>({
+      id:Number(r.id),
+      clientOperationId:r.client_operation_id||null,
+      branch:r.branch_name,
+      material:r.material_name,
+      metres:Number(r.quantity_metres),
+      type:r.movement_type,
+      date:r.movement_date,
+      reason:r.reason||'',
+      user:r.recorded_by||'',
+      cloudSaved:true
+    }));
+    const pending=(db.stockMovements||[]).filter(m=>
+      m.cloudSaved===false&&
+      (session.branch==='All'||m.branch===session.branch)&&
+      !cloudRows.some(c=>c.clientOperationId&&c.clientOperationId===m.clientOperationId)
+    );
+    db.stockMovements=[...cloudRows,...pending];
+    localStorage.setItem(KEY,JSON.stringify(db));
+    renderInventory();
+    renderPerformance();
+    setCloudStatus('Cloud: stock refreshed',true);
+    if(pending.length)queueCloudSync();
+    alert('Stock refreshed from Supabase. Mansa and Chinsali balances remain separate.');
+  }catch(e){
+    console.error('Raysis stock refresh failed:',e);
+    setCloudStatus('Cloud: stock refresh failed');
+    alert('Stock could not be refreshed from the cloud: '+(e.message||'connection issue')+'. Existing records have been kept.');
+  }finally{
+    if(button){button.disabled=false;button.textContent='Refresh stock';}
+  }
+}
+
 function renderInventory(){
   if(!session)return;
   const branches=session.branch==='All'?['Mansa','Chinsali']:[session.branch],keys={};
@@ -412,27 +961,95 @@ function renderInventory(){
   $('stockMovementTable').innerHTML=history.length?'<table><thead><tr><th>Date</th><th>Branch</th><th>Material</th><th>Movement</th><th>Metres</th><th>Reason / reference</th><th>Recorded by</th></tr></thead><tbody>'+history.map(m=>'<tr><td>'+esc(m.date)+'</td><td>'+m.branch+'</td><td>'+esc(m.material)+'</td><td>'+ (m.type==='receive'?'Received':'Used')+'</td><td>'+Number(m.metres).toFixed(2)+' m</td><td>'+esc(m.reason||'')+'</td><td>'+esc(m.user||'')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No stock movements yet.</div>';
 }
 
-function parseItems(){return $('qItems').value.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const p=line.split('|').map(x=>x.trim());return {description:p[0]||'',qty:Number(p[1]||1),price:Number(p[2]||0)}})}
-function quoteObject(){const items=parseItems();return {id:Date.now(),branch:$('qBranch').value,number:$('qNumber').value.trim()||'Q-'+$('qBranch').value.slice(0,1).toUpperCase()+'-'+Date.now().toString().slice(-7),date:$('qDate').value||today(),customer:$('qCustomer').value.trim(),contact:$('qContact').value.trim(),validity:Number($('qValidity').value||14),items,terms:$('qTerms').value.trim(),user:session.label,total:items.reduce((n,i)=>n+i.qty*i.price,0)}}
-function quoteMarkup(q){return `<div style="max-width:850px;margin:auto;font-family:Arial;color:#111"><div style="border-bottom:5px solid #f5c400;padding-bottom:14px;display:flex;justify-content:space-between"><div><h1 style="color:#0756a6;margin:0">RAYSIS PRINTING HOUSE</h1><b>QUALITY PRINTING, QUALITY BRANDS</b><p style="margin:5px 0">Chilyapa Market, by the traffic lights, next to Mukel Electrical<br>Mansa, Zambia • Phone: +260 770 247 490</p></div><div style="text-align:right"><h1>QUOTATION</h1><b>${esc(q.number)}</b><p>Date: ${esc(q.date)}<br>Valid for: ${q.validity} days</p></div></div><p><b>Prepared for:</b> ${esc(q.customer)}<br><b>Contact:</b> ${esc(q.contact)}<br><b>Branch:</b> ${esc(q.branch)}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th style="background:#eaf3fc">Description</th><th style="background:#eaf3fc">Qty</th><th style="background:#eaf3fc">Unit price</th><th style="background:#eaf3fc">Amount</th></tr></thead><tbody>${q.items.map(i=>`<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3" style="text-align:right"><b>TOTAL</b></td><td><b>${money(q.total)}</b></td></tr></tfoot></table><p><b>Terms and conditions:</b><br>${esc(q.terms||'Prices are as quoted. Production begins after confirmation and any agreed deposit.')}</p><div style="display:flex;justify-content:space-between;margin-top:55px"><span>________________________<br>Prepared by</span><span>________________________<br>Customer approval</span></div><p style="text-align:center;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:35px">Thank you for choosing Raysis Printing House.</p></div>`}
+function parseItems(){return $('qItems').value.split('\n').map(line=>line.trim()).filter(Boolean).map(line=>{const p=line.split('|').map(x=>x.trim()),priceText=(p[2]||'0').replace(/[Kk,\s]/g,'');return {description:p[0]||'',qty:Number(p[1]||1),price:Number(priceText)}})}
+function quoteObject(){const items=parseItems();return {id:Date.now(),clientOperationId:crypto.randomUUID(),cloudSaved:false,branch:$('qBranch').value,number:$('qNumber').value.trim()||'Q-'+$('qBranch').value.slice(0,1).toUpperCase()+'-'+Date.now().toString().slice(-7),date:$('qDate').value||today(),customer:$('qCustomer').value.trim(),contact:$('qContact').value.trim(),validity:Number($('qValidity').value||14),items,terms:$('qTerms').value.trim(),user:session.label,total:items.reduce((n,i)=>n+i.qty*i.price,0)}}
+function branchBusinessDetails(branch){return branch==='Chinsali'?{address:'Opposite SDA Church, Chinsali, Muchinga Province, Zambia',phone:'+260 978 991 431',email:'Silwimbaraymond00@gmail.com'}:{address:'Chilyapa Market, by the traffic lights, next to Mukel Electrical, Mansa, Luapula Province, Zambia',phone:'+260 770 247 490',email:'markdivinemapalo1@gmail.com'}}
+function quoteMarkup(q){
+ const details=branchBusinessDetails(q.branch);
+ return `<style>
+ .raysis-quote{width:100%;max-width:190mm;margin:0 auto;padding:8mm;background:#fff9e5;border-left:3px solid #f5c400;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;color:#111;overflow-wrap:anywhere}
+ .raysis-qhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:4px solid #f5c400;padding-bottom:12px}
+ .raysis-qbrand{min-width:0;flex:1}.raysis-qmeta{width:34%;min-width:125px;text-align:right;overflow-wrap:anywhere}
+ .raysis-qbrand h1,.raysis-qmeta h1{font-size:clamp(18px,3vw,28px);line-height:1.15;margin:0 0 7px;color:#0756a6}
+ .raysis-qmeta h1{color:#111}.raysis-qbrand p,.raysis-qmeta p{margin:6px 0;line-height:1.4}
+ .raysis-qcustomer{margin:14px 0;line-height:1.6;overflow-wrap:anywhere}
+ .raysis-qtable{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:12px}
+ .raysis-qtable th,.raysis-qtable td{padding:8px 6px;border-bottom:1px solid #dce4ed;text-align:left;vertical-align:top;overflow-wrap:anywhere;word-break:normal}
+ .raysis-qtable th{background:#eaf3fc;color:#334155;position:static}
+ .raysis-qtable th:nth-child(1),.raysis-qtable td:nth-child(1){width:44%}
+ .raysis-qtable th:nth-child(2),.raysis-qtable td:nth-child(2){width:10%;text-align:center}
+ .raysis-qtable th:nth-child(3),.raysis-qtable td:nth-child(3){width:22%;text-align:right}
+ .raysis-qtable th:nth-child(4),.raysis-qtable td:nth-child(4){width:24%;text-align:right}
+ .raysis-qterms{margin-top:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+ .raysis-qsign{display:flex;justify-content:space-between;gap:18px;margin-top:32px}
+ .raysis-qsign span{flex:1}
+ .raysis-qthanks{text-align:center;color:#555;border-top:1px solid #ddd;padding-top:10px;margin-top:22px}
+ .raysis-qr{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid #ddd;break-inside:avoid}
+ .raysis-qr img{width:76px;height:76px;flex:0 0 76px;image-rendering:pixelated}
+ .raysis-qrtext{font-size:11px;color:#444;max-width:230px;overflow-wrap:anywhere}
+ @media(max-width:540px){.raysis-quote{padding:12px}.raysis-qhead{gap:8px}.raysis-qbrand h1,.raysis-qmeta h1{font-size:18px}.raysis-qbrand p,.raysis-qmeta p{font-size:11px}.raysis-qmeta{width:37%;min-width:0}.raysis-qtable{font-size:10px}.raysis-qtable th,.raysis-qtable td{padding:6px 3px}.raysis-qsign{font-size:11px;gap:8px}.raysis-qr img{width:68px;height:68px;flex-basis:68px}}
+ @media print{@page{size:A4 portrait;margin:10mm}#printArea{padding:0!important}.raysis-quote{max-width:none;width:100%;padding:5mm;background:#fff9e5!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.raysis-qtable{font-size:9pt}.raysis-qtable th,.raysis-qtable td{padding:5px 4px}.raysis-qr{break-inside:avoid}.raysis-qr img{width:22mm;height:22mm;flex-basis:22mm}}
+ </style>
+ <div class="raysis-quote">
+  <div class="raysis-qhead">
+   <div class="raysis-qbrand"><h1>RAYSIS PRINTING HOUSE</h1><b>QUALITY PRINTING, QUALITY BRANDS</b><p>${esc(details.address)}<br>Phone: ${esc(details.phone)}<br>Email: ${esc(details.email)}</p></div>
+   <div class="raysis-qmeta"><h1>QUOTATION</h1><b>${esc(q.number)}</b><p>Date: ${esc(q.date)}<br>Valid for: ${q.validity} days</p></div>
+  </div>
+  <div class="raysis-qcustomer"><b>Prepared for:</b> ${esc(q.customer)}<br><b>Contact:</b> ${esc(q.contact)}<br><b>Branch:</b> ${esc(q.branch)}</div>
+  <table class="raysis-qtable"><thead><tr><th>Description</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead>
+   <tbody>${q.items.map(i=>`<tr><td>${esc(i.description)}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.qty*i.price)}</td></tr>`).join('')}</tbody>
+   <tfoot><tr><td colspan="3" style="text-align:right"><b>TOTAL</b></td><td style="text-align:right"><b>${money(q.total)}</b></td></tr></tfoot>
+  </table>
+  <div class="raysis-qterms"><b>Terms and conditions:</b><br>${esc(q.terms||'Prices are as quoted. Production begins after confirmation and any agreed deposit.')}</div>
+  <div class="raysis-qsign"><span>________________________<br>Prepared by</span><span>________________________<br>Customer approval</span></div>
+  <div class="raysis-qthanks">Thank you for choosing Raysis Printing House.</div>
+  <div class="raysis-qr"><img src="assets/raysis-profile-qr.svg" alt="QR code linking to the official Raysis online profile"><div class="raysis-qrtext"><b>VISIT RAYSIS ONLINE</b><br>Scan to view our official company profile, services and branch contacts.<br>markdivinemapalo1-rgb.github.io/raysis-digital-profile</div></div>
+ </div>`;
+}
 function previewQuote(){const q=quoteObject();if(!q.customer||!q.items.length||q.items.some(i=>!i.description||i.qty<=0||i.price<0)){alert('Enter a customer and at least one valid item line: Description | Qty | Unit price.');return}lastQuote=q;$('quotePreview').classList.remove('hidden');$('quotePreview').innerHTML=quoteMarkup(q)}
 function printQuote(){if(!lastQuote)previewQuote();if(!lastQuote)return;$('printArea').innerHTML=quoteMarkup(lastQuote);window.print()}
-function saveQuote(){const q=quoteObject();if(!q.customer||!q.items.length||q.items.some(i=>!i.description||i.qty<=0||i.price<0)){alert('Enter a customer and at least one valid item line: Description | Qty | Unit price.');return}if(db.quotes.some(x=>x.number===q.number)){alert('That quotation number already exists.');return}db.quotes.unshift(q);log('Quotation saved',q.number+' • '+q.customer+' • '+money(q.total));persist();lastQuote=q;renderQuotes();renderDashboard();alert('Quotation saved. When the customer accepts it, use Accept & create sale to record payment and generate the linked invoice and delivery note.')}
+function saveQuote(){const q=quoteObject();if(!q.customer||!q.items.length||q.items.some(i=>!i.description||!Number.isFinite(i.qty)||i.qty<=0||!Number.isFinite(i.price)||i.price<0)||!Number.isFinite(q.total)){alert('Enter a customer and valid item lines: Description | Qty | Unit price. Use 200 or K200 for the price.');return}if(db.quotes.some(x=>x.number===q.number)){alert('That quotation number already exists.');return}db.quotes.unshift(q);log('Quotation saved',q.number+' • '+q.customer+' • '+money(q.total));persist();lastQuote=q;renderQuotes();renderDashboard();alert('Quotation saved. When the customer accepts it, use Accept & create sale to record payment and generate the linked invoice and delivery note.')}
 function renderQuotes(){const a=visibleQuotes();$('quotesTable').innerHTML=a.length?'<table><thead><tr><th>Quotation</th><th>Date</th><th>Branch</th><th>Customer</th><th>Total</th><th>Recorded by</th><th>Next step</th></tr></thead><tbody>'+a.map(q=>`<tr><td>${esc(q.number)}</td><td>${esc(q.date)}</td><td>${esc(q.branch)}</td><td>${esc(q.customer)}<div class="muted">${esc(q.contact)}</div></td><td>${money(q.total)}</td><td>${esc(q.user)}</td><td>${q.convertedSaleId?'<span class="tag paid">Sale created</span>':'<button class="small" onclick="acceptQuotation('+q.id+')">Accept & create sale</button>'}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">No quotations saved yet.</div>'}
 
-function acceptQuotation(quoteId){
-  const q=db.quotes.find(x=>String(x.id)===String(quoteId));if(!q)return;
-  if(q.convertedSaleId){alert('This quotation has already been converted to a sale.');return;}
-  const paidText=prompt('Quotation total: '+money(q.total)+'\nEnter amount received now (enter 0 if no payment has been received):','0');
-  if(paidText===null)return;const paid=Number(paidText);
-  if(!Number.isFinite(paid)||paid<0||paid>q.total){alert('Enter a valid payment between K0 and the quotation total.');return;}
-  const id=Date.now(),branch=q.branch,receipt='RYS-'+branch.slice(0,1).toUpperCase()+'-'+id.toString().slice(-7);
+async function acceptQuotation(quoteId){
+ const q=db.quotes.find(x=>String(x.id)===String(quoteId));if(!q)return;
+ if(q.convertedSaleId){alert('This quotation has already been converted to a sale.');return;}
+ const paidText=prompt('Quotation total: '+money(q.total)+'\\nEnter amount received now (enter 0 if no payment has been received):','0');
+ if(paidText===null)return;const paid=Number(paidText);
+ if(!Number.isFinite(paid)||paid<0||paid>q.total){alert('Enter a valid payment between K0 and the quotation total.');return;}
+ let method=null,reference='',customerPhone='';
+ if(paid>0){
+  const methodText=prompt('Select payment method by typing one of these exact options:\\nCash\\nAirtel Money\\nMobile Money\\nBank transfer\\nOther','Cash');
+  if(methodText===null)return;
+  const allowed=['Cash','Airtel Money','Mobile Money','Bank transfer','Other'];
+  method=allowed.find(x=>x.toLowerCase()===methodText.trim().toLowerCase())||null;
+  if(!method){alert('Choose Cash, Airtel Money, Mobile Money, Bank transfer or Other.');return;}
+  if(method==='Airtel Money'){
+   reference=prompt('Enter the Airtel Money transaction reference:','');
+   if(reference===null)return;
+   reference=reference.trim();
+   if(!reference){alert('Airtel Money reference is required. No sale has been created.');return;}
+   customerPhone=prompt('Enter the customer phone number used for this Airtel Money payment:','');
+   if(customerPhone===null)return;
+   customerPhone=customerPhone.trim();
+   if(!customerPhone){alert('Customer phone number is required for Airtel Money. No sale has been created.');return;}
+  }
+ }
+ try{
+  if(!q.cloudSaved)await syncCloudData();
+  const receipt='RYS-'+q.branch.slice(0,1).toUpperCase()+'-'+Date.now().toString().slice(-7);
+  const {data:saleId,error}=await supabaseClient.rpc('convert_quotation_to_sale',{
+   p_quote_id:Number(q.id),p_paid:paid,p_receipt_number:receipt,
+   p_payment_method:method,p_payment_reference:reference,p_customer_phone:customerPhone
+  });
+  if(error)throw error;
   const items=(q.items||[]).map(i=>({description:i.description,qty:Number(i.qty)||1,price:Number(i.price)||0}));
-  const sale={id,branch,receipt,date:today(),customer:q.customer,phone:q.contact||'',product:items.map(i=>i.description).join(', '),items,total:Number(q.total)||0,paid,method:'Cash',notes:'Created from accepted quotation '+q.number+(q.terms?' • '+q.terms:''),user:session.label,quoteId:q.id,quoteNumber:q.number,invoiceNo:'INV-'+branch.slice(0,1).toUpperCase()+'-'+id.toString().slice(-7),deliveryNo:'DN-'+branch.slice(0,1).toUpperCase()+'-'+id.toString().slice(-7)};
-  db.sales.unshift(sale);q.convertedSaleId=id;q.acceptedDate=sale.date;
-  log('Quotation accepted and converted to sale',q.number+' → '+receipt+' • '+q.customer+' • '+money(q.total));persist();renderQuotes();renderSales();renderDashboard();renderSearch();
-  if(confirm('Sale created successfully. Download the invoice PDF now?'))downloadSaleDocument(id,'invoice');
-  if(confirm('Download the delivery note PDF now?'))downloadSaleDocument(id,'delivery');
+  const sale={id:Number(saleId),cloudSaved:true,branch:q.branch,receipt,date:today(),customer:q.customer,phone:method==='Airtel Money'?customerPhone:(q.contact||''),product:items.map(i=>i.description).join(', '),items,total:Number(q.total)||0,paid,method:method||(paid===0?'Not paid':'Not recorded'),paymentReference:reference,notes:'Created from accepted quotation '+q.number,user:session.label,quoteId:q.id,quoteNumber:q.number,invoiceNo:'INV-'+q.branch.slice(0,1).toUpperCase()+'-'+receipt.slice(-7),deliveryNo:'DN-'+q.branch.slice(0,1).toUpperCase()+'-'+receipt.slice(-7)};
+  db.sales.unshift(sale);q.convertedSaleId=Number(saleId);q.acceptedDate=sale.date;q.cloudSaved=true;
+  persist();renderQuotes();renderSales();renderDashboard();renderSearch();
+  if(confirm('Sale created successfully. Download the invoice PDF now?'))downloadSaleDocument(sale.id,'invoice');
+  if(confirm('Download the delivery note now?'))downloadSaleDocument(sale.id,'delivery');
+ }catch(e){alert('Quotation conversion failed: '+(e.message||e));}
 }
 function logoDataURL(){return new Promise(resolve=>{const img=new Image();img.onload=()=>{try{const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);resolve(c.toDataURL('image/jpeg',0.88));}catch(e){resolve(null);}};img.onerror=()=>resolve(null);img.src='raysis-logo.jpeg';})}
 async function downloadSaleDocument(saleId,kind){
@@ -444,9 +1061,10 @@ async function downloadSaleDocument(saleId,kind){
   doc.setTextColor(...navy);doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text('RAYSIS PRINTING HOUSE',50,17);
   doc.setTextColor(...black);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text('QUALITY PRINTING, QUALITY BRANDS',50,23);
   doc.setFont('helvetica','normal');doc.setFontSize(7.2);
-  doc.text('Chilyapa Market, by the traffic lights, next to Mukel Electrical, Mansa, Zambia',50,29);
-  doc.text('Tel: 0978 991 431  |  0770 247 490  |  WhatsApp: 0978 991 431 / 0770 247 490',50,34);
-  doc.text('Email: markdivinemapalo1@gmail.com  |  silwimbaraymond00@gmail.com',50,39);
+  const branchDetails=branchBusinessDetails(sale.branch);
+  doc.text(branchDetails.address,50,29);
+  doc.text('Tel: '+branchDetails.phone,50,34);
+  doc.text('Email: '+branchDetails.email,50,39);
   doc.setFont('helvetica','bold');doc.text('TPIN: 200559995',196,44,{align:'right'});
   doc.setDrawColor(...gold);doc.setLineWidth(1.6);doc.line(14,47,196,47);
   doc.setTextColor(...navy);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(isInvoice?'INVOICE':'DELIVERY NOTE',14,59);
@@ -467,30 +1085,759 @@ async function downloadSaleDocument(saleId,kind){
   log((isInvoice?'Invoice':'Delivery note')+' downloaded',docNo+' • '+sale.customer);persist();
 }
 
+
+async function downloadBackup(){
+ if(!session||!supabaseClient||!cloudReady){alert('Connect and sign in to Raysis cloud before downloading a cloud snapshot.');return;}
+ const button=Array.from(document.querySelectorAll('#backup button')).find(b=>b.textContent.includes('cloud data snapshot'));
+ if(button){button.disabled=true;button.textContent='Preparing snapshot…';}
+ try{
+  const tables=['sales','quotations','stock_movements','payments','audit_logs','correction_requests'];
+  const snapshot={format:'raysis-v3-cloud-data-snapshot',version:1,exported_at:new Date().toISOString(),exported_by:session.label,account_scope:session.branch==='All'?'CEO: all permitted branches':'Branch: '+session.branch,source:'Supabase cloud; rows limited by the signed-in account RLS permissions',tables:{}};
+  for(const table of tables){
+   const rows=[];let from=0,pageSize=1000;
+   while(true){
+    const {data,error}=await supabaseClient.from(table).select('*').order('id',{ascending:true}).range(from,from+pageSize-1);
+    if(error)throw new Error('Could not export '+table+': '+error.message);
+    const batch=data||[];rows.push(...batch);
+    if(batch.length<pageSize)break;
+    from+=pageSize;
+   }
+   snapshot.tables[table]=rows;
+  }
+  snapshot.local_pending={
+   sales:db.sales.filter(x=>!x.cloudSaved),
+   quotations:db.quotes.filter(x=>!x.cloudSaved),
+   stock_movements:db.stockMovements.filter(x=>!x.cloudSaved),
+   additional_payments:(()=>{try{return JSON.parse(localStorage.getItem(PENDING_PAYMENTS_KEY)||'[]')}catch(e){return []}})()
+  };
+  const blob=new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='Raysis_V3_Cloud_Snapshot_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  alert('Cloud data snapshot downloaded. It contains the cloud rows visible to this account and pending local operations. This file is not yet a one-click restore package.');
+ }catch(e){console.error('Raysis snapshot export failed:',e);alert('Snapshot export failed. No backup file was confirmed: '+(e.message||e));}
+ finally{if(button){button.disabled=false;button.textContent='Download cloud data snapshot (JSON)';}}
+}
+function importBackup(){
+ alert('Restore is temporarily disabled. Importing browser data directly could overwrite current records or duplicate sales, quotations, payments and stock movements. Keep this snapshot safely; a controlled restore process must be completed before importing.');
+}
+
 function clearQuote(){['qNumber','qCustomer','qContact','qItems','qTerms'].forEach(id=>$(id).value='');$('qDate').value=today();$('qValidity').value=14;$('quotePreview').classList.add('hidden');lastQuote=null}
 function renderSearch(){if(!session)return;let a=visibleSales();const val=id=>$(id).value.trim().toLowerCase();if(val('fFrom'))a=a.filter(s=>s.date>=val('fFrom'));if(val('fTo'))a=a.filter(s=>s.date<=val('fTo'));if(val('fBranch'))a=a.filter(s=>s.branch===val('fBranch'));if(val('fReceipt'))a=a.filter(s=>s.receipt.toLowerCase().includes(val('fReceipt')));if(val('fCustomer'))a=a.filter(s=>(s.customer+' '+s.phone).toLowerCase().includes(val('fCustomer')));if(val('fProduct'))a=a.filter(s=>s.product.toLowerCase().includes(val('fProduct')));if(val('fStatus'))a=a.filter(s=>paymentStatus(s)===val('fStatus'));if(val('fMin'))a=a.filter(s=>s.total>=Number(val('fMin')));if(val('fMax'))a=a.filter(s=>s.total<=Number(val('fMax')));if(val('fUser'))a=a.filter(s=>s.user.toLowerCase().includes(val('fUser')));window.searchResults=a;$('resultCount').textContent=a.length+' result(s)';$('searchTable').innerHTML=salesRows(a)}
 function clearFilters(){['fFrom','fTo','fReceipt','fCustomer','fProduct','fMin','fMax','fUser'].forEach(id=>$(id).value='');['fBranch','fStatus'].forEach(id=>$(id).value='');renderSearch()}
-function renderAudit(){const a=db.audit.filter(x=>session.branch==='All'||x.branch===session.branch);$('auditTable').innerHTML=a.length?'<table><thead><tr><th>Date & time</th><th>User</th><th>Branch</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.user)}</td><td>${esc(x.branch)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">No audit entries yet.</div>'}
-function csv(rows){return rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
-function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
-function downloadStockCSV(){const a=(db.stockMovements||[]).filter(m=>session.branch==='All'||m.branch===session.branch),rows=[['Date','Branch','Material','Movement','Metres','Reason','Recorded by'],...a.map(m=>[m.date,m.branch,m.material,m.type,m.metres,m.reason,m.user])];download('raysis_stock_movements.csv','\\ufeff'+csv(rows),'text/csv;charset=utf-8');log('Stock movements CSV exported',a.length+' rows')}
-function downloadSalesCSV(){const a=visibleSales(),rows=[['Date','Branch','Receipt','Customer','Phone','Product / service','Total','Paid','Balance','Status','Payment method','Recorded by','Notes'],...a.map(s=>[s.date,s.branch,s.receipt,s.customer,s.phone,s.product,s.total,s.paid,s.total-s.paid,paymentStatus(s),s.method,s.user,s.notes])];download('raysis_transactions.csv','\ufeff'+csv(rows),'text/csv;charset=utf-8');log('Transactions CSV exported',a.length+' rows')}
-function exportSearch(){const a=window.searchResults||[];const rows=[['Date','Branch','Receipt','Customer','Phone','Product','Total','Paid','Balance','Status','Recorded by'],...a.map(s=>[s.date,s.branch,s.receipt,s.customer,s.phone,s.product,s.total,s.paid,s.total-s.paid,paymentStatus(s),s.user])];download('raysis_search_results.csv','\ufeff'+csv(rows),'text/csv;charset=utf-8')}
-function downloadBackup(){const data={app:'Raysis Management System V2',version:2,exportedAt:new Date().toISOString(),...db};download('raysis_v2_backup_'+today()+'.json',JSON.stringify(data,null,2),'application/json');log('Full backup exported','JSON backup downloaded')}
-function importBackup(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!Array.isArray(x.sales)||!Array.isArray(x.quotes)||!Array.isArray(x.audit))throw Error('Invalid backup');if(!confirm('Importing replaces current records on this device. Continue?'))return;db={sales:x.sales,quotes:x.quotes,audit:x.audit,stockMovements:x.stockMovements||[]};persist();log('Backup imported','Records restored from '+f.name);renderDashboard();renderSales();renderQuotes();renderSearch();renderAudit();renderInventory();renderPerformance();alert('Backup imported successfully.')}catch(err){alert('Could not import this file. Please select a valid Raysis backup.')}e.target.value=''};r.readAsText(f)}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-loadLocal();
-const savedCfg=getConfig();if(savedCfg.key)$('publishableKey').value=savedCfg.key;
-</script>
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js").catch(function (error) {
-      console.error("Raysis offline setup failed:", error);
-    });
-  });
+async function renderAudit(){
+ if(!session)return;
+ const {data,error}=await supabaseClient.from('audit_logs').select('*').order('occurred_at',{ascending:false}).limit(300);
+ if(error){$('auditTable').textContent='Cloud audit unavailable. Apply the migration and reload. '+error.message;return;}
+ const rows=data||[];
+ $('auditTable').innerHTML=rows.length?'<table><thead><tr><th>Date & time</th><th>Actor ID</th><th>Branch</th><th>Table</th><th>Action</th><th>Record</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(new Date(x.occurred_at).toLocaleString())+'</td><td>'+esc(x.actor_id||'System')+'</td><td>'+esc(x.branch_name||'—')+'</td><td>'+esc(x.table_name)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.record_id||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No cloud audit entries yet.</div>';
 }
+
+async function submitCorrection(){
+ if(!session)return;
+ const reason=$('correctionReason').value.trim(),entity_id=$('correctionRecord').value.trim();
+ if(!reason||!entity_id){alert('Enter a record reference and explain the correction.');return;}
+ const branch_name=session.branch==='All'?$('saleBranch').value:session.branch;
+ const {error}=await supabaseClient.from('correction_requests').insert({branch_name,entity_type:$('correctionType').value,entity_id,reason,proposed_changes:{},requested_by:session.userId});
+ if(error){alert('Could not submit: '+error.message);return;}
+ $('correctionReason').value='';$('correctionRecord').value='';await loadCorrectionRequests();alert('Correction request submitted.');
+}
+async function loadCorrectionRequests(){
+ if(!session)return;
+ const {data,error}=await supabaseClient.from('correction_requests').select('*').order('requested_at',{ascending:false}).limit(300);
+ if(error){$('correctionTable').textContent='Correction requests unavailable. Apply the database migration first. '+error.message;return;}
+ const rows=data||[];
+ $('correctionTable').innerHTML=rows.length?'<table><thead><tr><th>Date</th><th>Branch</th><th>Record</th><th>Reason</th><th>Status</th><th>Review</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(new Date(x.requested_at).toLocaleString())+'</td><td>'+esc(x.branch_name)+'</td><td>'+esc(x.entity_type)+' / '+esc(x.entity_id)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.status)+'</td><td>'+(session.role==='ceo'&&x.status==='pending'?'<button class="small" onclick="reviewCorrection('+Number(x.id)+',\'approved\')">Approve</button> <button class="small secondary" onclick="reviewCorrection('+Number(x.id)+',\'rejected\')">Reject</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No correction requests yet.</div>';
+}
+async function reviewCorrection(id,status){
+ if(session?.role!=='ceo')return;
+ const review_note=prompt('Optional review note:','')||'';
+ const {error}=await supabaseClient.from('correction_requests').update({status,reviewed_by:session.userId,reviewed_at:new Date().toISOString(),review_note}).eq('id',id);
+ if(error){alert('Review failed: '+error.message);return;}await loadCorrectionRequests();
+}
+async function adminCall(payload){
+ const {data:{session:authSession}}=await supabaseClient.auth.getSession();
+ if(!authSession)throw new Error('Sign in again.');
+ const {data,error}=await supabaseClient.functions.invoke('ceo-user-admin',{body:payload,headers:{Authorization:'Bearer '+authSession.access_token}});
+ if(error)throw error;if(data&&data.error)throw new Error(data.error);return data;
+}
+async function loadStaffUsers(){
+ if(session?.role!=='ceo')return;
+ $('usersTable').textContent='Loading users…';
+ try{
+  const result=await adminCall({action:'list'}),users=result.users||[];
+  $('usersTable').innerHTML=users.length?'<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Branch</th><th>Access</th><th>Actions</th></tr></thead><tbody>'+users.map(u=>'<tr><td>'+esc(u.full_name)+'</td><td>'+esc(u.email)+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.branch_name||'All')+'</td><td>'+(u.disabled?'Disabled':'Active')+'</td><td><button class="small secondary" onclick="toggleStaffUser(\''+u.id+'\','+(u.disabled?'true':'false')+')">'+(u.disabled?'Enable':'Disable')+'</button></td></tr>').join('')+'</tbody></table>':'<div class="empty">No profiles found.</div>';
+ }catch(e){$('usersTable').textContent='User administration unavailable: '+(e.message||e)+'. Deploy the CEO Edge Function first.';}
+}
+
+
+function clearRetailProduct(){['retailSku','retailName','retailCategory','retailPrice'].forEach(id=>$(id).value='');$('retailReorder').value='2';}
+function renderRetailOffline(){
+ const cached=readV3Cache(V3_RETAIL_CACHE_PREFIX);
+ if(!cached?.products){$('retailProductsTable').innerHTML='<div class="note">No saved retail catalogue for this account and branch. Connect once and open Retail & Electronics to cache it.</div>';renderPhonesOffline();return false;}
+ retailProducts=cached.products;const available=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
+ const opts=available.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' — '+esc(p.product_name)+' ('+Math.max(0,Number(p.quantity_on_hand)-v3ReservedRetail(p.id))+' available here)</option>').join('');
+ $('retailSaleProduct').innerHTML=opts||'<option value="">No cached stock available</option>';
+ $('retailReceiveProduct').innerHTML=opts||'<option value="">Offline receiving unavailable</option>';
+ $('retailCount').textContent=available.length+' cached product(s)';
+ $('retailProductsTable').innerHTML='<div class="note">Offline catalogue snapshot: '+esc(new Date(cached.cachedAt).toLocaleString())+'. Quantities are local estimates until cloud sync.</div><table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Price</th><th>Cached stock</th><th>Reserved here</th><th>Estimated available</th></tr></thead><tbody>'+available.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+money(p.selling_price)+'</td><td>'+Number(p.quantity_on_hand)+'</td><td>'+v3ReservedRetail(p.id)+'</td><td>'+Math.max(0,Number(p.quantity_on_hand)-v3ReservedRetail(p.id))+'</td></tr>').join('')+'</tbody></table>';
+ $('retailSalesTable').innerHTML='<div class="note">Offline sales remain in the sync queue below until confirmed by the server.</div>';renderPhonesOffline();return true;
+}
+async function renderRetail(){
+ renderV3SaleQueue();
+ if(!session)return;
+ if(!supabaseClient||!cloudReady){renderRetailOffline();return;}
+ $('retailProductsTable').textContent='Loading catalogue…';
+ try{
+  const [pr,sr]=await Promise.all([
+   supabaseClient.from('retail_products').select('*').order('product_name'),
+   supabaseClient.from('retail_sales').select('*').order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(pr.error)throw pr.error;if(sr.error)throw sr.error;
+  retailProducts=pr.data||[];writeV3Cache(V3_RETAIL_CACHE_PREFIX,{products:retailProducts});
+  if(session.branch!=='All')$('retailBranch').value=session.branch;
+  $('retailBranch').disabled=session.branch!=='All';
+  const opts=retailProducts.filter(p=>p.active).map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' — '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+' available)</option>').join('');
+  $('retailReceiveProduct').innerHTML=opts||'<option value="">No active products</option>';
+  $('retailSaleProduct').innerHTML=opts||'<option value="">No active products</option>';
+  $('retailCount').textContent=retailProducts.length+' product(s)';
+  $('retailProductsTable').innerHTML=retailProducts.length?'<table><thead><tr><th>Branch</th><th>SKU</th><th>Product</th><th>Category</th><th>Price</th><th>In stock</th><th>Reorder at</th><th>Status</th></tr></thead><tbody>'+retailProducts.map(p=>'<tr><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sku)+'</td><td>'+esc(p.product_name)+'</td><td>'+esc(p.category||'General')+'</td><td>'+money(p.selling_price)+'</td><td><b>'+Number(p.quantity_on_hand)+'</b></td><td>'+Number(p.reorder_level)+'</td><td>'+(p.active?(Number(p.quantity_on_hand)<=Number(p.reorder_level)?'<span class="tag partial">Reorder</span>':'<span class="tag paid">Active</span>'):'<span class="tag unpaid">Inactive</span>')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail products yet. Add the first product above.</div>';
+  const sales=sr.data||[];
+  $('retailSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Branch</th><th>Product</th><th>Qty</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.product_name)+'</td><td>'+Number(s.quantity)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail sales recorded yet.</div>';
+  await renderPurchasingTransfers();
+  await renderRetailProfit();
+  await renderPhones();
+  await renderV3Payments();
+ }catch(e){
+  if(!navigator.onLine||!cloudReachable){cloudReachable=false;renderRetailOffline();renderPhonesOffline();return;}
+  $('retailProductsTable').innerHTML='<div class="note">V3 retail database is not ready. Apply the V3 retail migrations, then refresh. '+esc(e.message||e)+'</div>';
+  $('retailSalesTable').innerHTML='';
+ }
+}
+const V3_SALE_QUEUE_KEY='raysis_v3_sale_queue_v1';
+const V3_RETAIL_CACHE_PREFIX='raysis_v3_retail_cache_v2_';
+const V3_PHONE_CACHE_PREFIX='raysis_v3_phone_cache_v2_';
+let v3SaleSubmitting=false;
+let v3SaleQueuePromise=Promise.resolve();
+function v3CacheKey(prefix){return prefix+(session?.userId||'guest')+'_'+(session?.branch||'none');}
+function readV3Cache(prefix){try{return JSON.parse(localStorage.getItem(v3CacheKey(prefix))||'null')}catch(e){return null;}}
+function writeV3Cache(prefix,value){try{localStorage.setItem(v3CacheKey(prefix),JSON.stringify({...value,cachedAt:value.cachedAt||new Date().toISOString()}));return true}catch(e){return false;}}
+function readV3SaleQueue(){try{const rows=JSON.parse(localStorage.getItem(V3_SALE_QUEUE_KEY)||'[]');return Array.isArray(rows)?rows:[];}catch(e){return [];}}
+function writeV3SaleQueue(rows){
+ const latest=readV3SaleQueue(),merged=new Map(latest.map(op=>[op.id,op]));
+ // This writer is used to append newly created operations. Never replay an older
+ // snapshot over a same-ID operation that another tab may have just advanced.
+ rows.forEach(op=>{if(!merged.has(op.id))merged.set(op.id,op);});
+ localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3SaleQueue();
+}
+function removeV3SaleQueueOperation(id){localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(readV3SaleQueue().filter(op=>op.id!==id)));renderV3SaleQueue();}
+function v3UserQueue(){return readV3SaleQueue().filter(op=>op.userId===session?.userId&&(session.branch==='All'||op.branch===session.branch));}
+// Local reservations are shared across accounts on this device for the same branch. Queue visibility and cloud sync remain account-scoped.
+function v3LocalPendingQueue(){return readV3SaleQueue().filter(op=>['pending','sending'].includes(op.status)&&(session?.branch==='All'||op.branch===session?.branch));}
+function v3ReservedRetail(productId){return v3LocalPendingQueue().filter(op=>op.type==='retail'&&Number(op.args.p_product_id)===Number(productId)).reduce((n,op)=>n+Number(op.args.p_quantity||0),0);}
+function v3ReservedHandsets(){return new Set(v3LocalPendingQueue().filter(op=>op.type==='handset').map(op=>Number(op.args.p_device_id)));}
+function renderV3CacheStatus(){const host=$('v3OfflineCacheStatus');if(!host)return;const r=readV3Cache(V3_RETAIL_CACHE_PREFIX),p=readV3Cache(V3_PHONE_CACHE_PREFIX);const fmt=x=>x?.cachedAt?new Date(x.cachedAt).toLocaleString():'not cached';host.textContent='Retail catalogue: '+fmt(r)+' • Handset register: '+fmt(p)+' • Cache is scoped to this signed-in account and branch.';}
+function renderV3SaleQueue(){
+ const host=$('v3SaleQueueTable');if(!host)return;const rows=v3UserQueue();
+ host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Type</th><th>Local / cloud receipt</th><th>Operation ID</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(op=>'<tr><td>'+esc(new Date(op.createdAt).toLocaleString())+'</td><td>'+esc(op.type)+'</td><td>'+esc(op.meta?.receipt||'Pending receipt')+'</td><td><span class="muted">'+esc(op.clientOperationId)+'</span></td><td><span class="tag '+(op.status==='needs_attention'?'unpaid':op.status==='confirmed'?'paid':'partial')+'">'+esc(op.status)+'</span></td><td>'+esc(op.lastError||'Waiting for cloud confirmation')+'</td><td>'+(op.status==='needs_attention'?'<button class="small secondary" onclick="retryV3SaleOperation(\''+esc(op.id)+'\')">Retry</button> <button class="small danger" onclick="dismissV3SaleOperation(\''+esc(op.id)+'\')">Remove rejected</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 sale attempts.</div>';renderV3CacheStatus();
+}
+function v3PermanentSaleError(error){const code=String(error?.code||''),status=Number(error?.status);return [400,403,404,409,422].includes(status)||['P0001','23514','23503','22P02','42501'].includes(code);}
+function dismissV3SaleOperation(id){
+ const rows=readV3SaleQueue(),op=rows.find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
+ if(!confirm('Remove this rejected local sale attempt? The server did not confirm it as a sale. You can correct the issue and enter a new sale.'))return;
+ removeV3SaleQueueOperation(id);
+}
+function updateV3SaleQueueOperation(id,patch,expectedStatus){
+ const rows=readV3SaleQueue(),index=rows.findIndex(op=>op.id===id);
+ if(index<0||(expectedStatus&&rows[index].status!==expectedStatus))return false;
+ rows[index]={...rows[index],...patch};
+ localStorage.setItem(V3_SALE_QUEUE_KEY,JSON.stringify(rows));renderV3SaleQueue();return true;
+}
+async function retryV3SaleOperation(id){
+ const op=readV3SaleQueue().find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;
+ if(updateV3SaleQueueOperation(id,{status:'pending',lastError:''},'needs_attention'))await flushV3SaleQueue();
+}
+async function flushV3SaleQueue(){
+ if(!cloudReady||!supabaseClient||!session)return;
+ v3SaleQueuePromise=v3SaleQueuePromise.catch(()=>{}).then(async()=>{
+  const syncUserId=session.userId,syncBranch=session.branch;
+  const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.branch===syncBranch;
+  const operationIds=readV3SaleQueue().filter(op=>op.userId===syncUserId&&(syncBranch==='All'||op.branch===syncBranch)&&['pending','sending'].includes(op.status)).map(op=>op.id);
+  for(const id of operationIds){
+   if(!sameSyncSession())break;
+   const op=readV3SaleQueue().find(item=>item.id===id);
+   if(!op||op.userId!==syncUserId||(syncBranch!=='All'&&op.branch!==syncBranch)||!['pending','sending'].includes(op.status))continue;
+   if(!updateV3SaleQueueOperation(id,{status:'sending',lastError:''}))continue;
+   const sending=readV3SaleQueue().find(item=>item.id===id);if(!sending||sending.status!=='sending')continue;
+   let response;
+   try{response=await supabaseClient.rpc(sending.rpc,{...sending.args,p_client_operation_id:sending.clientOperationId});}
+   catch(e){
+    if(!sameSyncSession())break;
+    updateV3SaleQueueOperation(id,{status:'pending',lastError:e.message||String(e)},'sending');
+    cloudReachable=false;setCloudStatus('Cloud: sale sync pending');break;
+   }
+   if(!sameSyncSession())break;
+   if(response.error){
+    const status=v3PermanentSaleError(response.error)?'needs_attention':'pending';
+    updateV3SaleQueueOperation(id,{status,lastError:response.error.message||'Cloud response was not confirmed'},'sending');
+    if(status==='pending'){cloudReachable=false;setCloudStatus('Cloud: sale sync pending');break;}
+    continue;
+   }
+   let receipt='';
+   try{
+    const saleTable=sending.type==='retail'?'retail_sales':'phone_sales';
+    const confirmedSale=await supabaseClient.from(saleTable).select('receipt_number').eq('id',response.data).single();
+    if(!confirmedSale.error)receipt=confirmedSale.data?.receipt_number||'';
+   }catch(e){}
+   if(!sameSyncSession())break;
+   if(sending.type==='retail'){
+    const cache=readV3Cache(V3_RETAIL_CACHE_PREFIX),product=cache?.products?.find(p=>Number(p.id)===Number(sending.args.p_product_id));
+    if(product){
+     const fresh=await supabaseClient.from('retail_products').select('*').eq('id',sending.args.p_product_id).single();
+     if(!sameSyncSession())break;
+     if(!fresh.error)Object.assign(product,fresh.data);else product.quantity_on_hand=Math.max(0,Number(product.quantity_on_hand)-Number(sending.args.p_quantity));
+     writeV3Cache(V3_RETAIL_CACHE_PREFIX,cache);
+    }
+   }else if(sending.type==='handset'){
+    const cache=readV3Cache(V3_PHONE_CACHE_PREFIX);if(cache?.devices){cache.devices=cache.devices.filter(d=>Number(d.id)!==Number(sending.args.p_device_id));writeV3Cache(V3_PHONE_CACHE_PREFIX,cache);}
+   }
+   if(!sameSyncSession())break;
+   updateV3SaleQueueOperation(id,{status:'confirmed',meta:receipt?{...(sending.meta||{}),receipt}:sending.meta,lastError:'Cloud sale ID '+response.data+' • stock updated',confirmedAt:new Date().toISOString()},'sending');
+  }
+ });
+ return v3SaleQueuePromise;
+}
+
+let v3RetailSalesCache=[],v3HandsetSalesCache=[];
+function refreshV3PaymentSales(){
+ const type=$('v3PaymentSaleType').value;
+ const rows=(type==='retail'?v3RetailSalesCache:v3HandsetSalesCache).filter(s=>Number(s.total_amount)>Number(s.amount_paid));
+ $('v3PaymentSale').innerHTML=rows.map(s=>{
+  const total=Number(s.total_amount)||0,paid=Number(s.amount_paid)||0;
+  const label=type==='retail'?s.product_name:(s.brand+' '+s.model);
+  return '<option value="'+Number(s.id)+'">'+esc(s.receipt_number)+' • '+esc(label)+' • Outstanding '+money(Math.max(0,total-paid))+'</option>';
+ }).join('')||'<option value="">No '+(type==='retail'?'retail':'handset')+' sales available</option>';
+}
+async function renderV3Payments(){
+ renderV3PaymentQueue();
+ const box=$('v3PaymentLedgerTable');
+ try{
+  const [retail,handsets,payments]=await Promise.all([
+   supabaseClient.from('retail_sales').select('*').order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('v3_retail_payments').select('*').order('created_at',{ascending:false}).limit(100)
+  ]);
+  if(retail.error)throw retail.error;if(handsets.error)throw handsets.error;if(payments.error)throw payments.error;
+  v3RetailSalesCache=retail.data||[];v3HandsetSalesCache=handsets.data||[];
+  refreshV3PaymentSales();
+  const rows=payments.data||[];
+  box.innerHTML=rows.length?'<table><thead><tr><th>Date</th><th>Branch</th><th>Type</th><th>Sale ID</th><th>Amount</th><th>Method</th><th>Reference</th><th>Received by</th></tr></thead><tbody>'+rows.map(p=>'<tr><td>'+esc(new Date(p.created_at).toLocaleString())+'</td><td>'+esc(p.branch_name)+'</td><td>'+esc(p.sale_type)+'</td><td>'+Number(p.sale_id)+'</td><td>'+money(p.amount)+'</td><td>'+esc(p.payment_method)+'</td><td>'+esc(p.reference_number||'—')+'</td><td>'+esc(p.received_by||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No V3 payments recorded yet.</div>';
+ }catch(e){
+  box.innerHTML='<div class="note">V3 payment ledger requires migration 202612190006_raysis_v3_retail_payment_ledger.sql. '+esc(e.message||e)+'</div>';
+ }
+}
+const V3_PAYMENT_QUEUE_KEY='raysis_v3_payment_queue_v1';
+function readV3PaymentQueue(){try{const q=JSON.parse(localStorage.getItem(V3_PAYMENT_QUEUE_KEY)||'[]');return Array.isArray(q)?q:[]}catch(e){return [];}}
+function writeV3PaymentQueue(q){
+ const latest=readV3PaymentQueue(),merged=new Map(latest.map(op=>[op.id,op]));
+ // This writer appends new operations only; same-ID status changes use the
+ // fresh-read update helper so stale snapshots cannot roll them back.
+ q.forEach(op=>{if(!merged.has(op.id))merged.set(op.id,op);});
+ localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify([...merged.values()]));renderV3PaymentQueue();
+}
+function removeV3PaymentQueueOperation(id){localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(readV3PaymentQueue().filter(op=>op.id!==id)));renderV3PaymentQueue();}
+function renderV3PaymentQueue(){
+ const host=$('v3PaymentQueueTable');if(!host)return;
+ const rows=readV3PaymentQueue().filter(x=>x.userId===session?.userId&&(session.branch==='All'||x.branch===session.branch));
+ host.innerHTML=rows.length?'<table><thead><tr><th>Created</th><th>Sale</th><th>Amount</th><th>Method</th><th>Status</th><th>Details</th><th>Action</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(new Date(x.createdAt).toLocaleString())+'</td><td>'+esc(x.saleType)+' #'+Number(x.saleId)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.method)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.lastError||'Awaiting confirmation')+'</td><td>'+(x.status==='needs_attention'?'<button class="small" onclick="retryV3Payment(\''+esc(x.id)+'\')">Retry</button> <button class="small secondary" onclick="dismissV3Payment(\''+esc(x.id)+'\')">Remove</button>':'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No pending V3 payment attempts.</div>';
+}
+// Keep queue status visible in every open tab on this browser profile.
+// The storage event fires in the other tabs when localStorage is changed.
+window.addEventListener('storage',event=>{
+ const changed=event.key;
+ if(changed===null||changed===V3_SALE_QUEUE_KEY)renderV3SaleQueue();
+ if(changed===null||changed===V3_PAYMENT_QUEUE_KEY)renderV3PaymentQueue();
+ if(changed===null||changed.startsWith(V3_RETAIL_CACHE_PREFIX)||changed.startsWith(V3_PHONE_CACHE_PREFIX))renderV3CacheStatus();
+});
+
+function dismissV3Payment(id){
+ const q=readV3PaymentQueue(),op=q.find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||op.status!=='needs_attention')return;
+ if(!confirm('Remove this rejected local payment attempt? The server did not confirm it.'))return;
+ removeV3PaymentQueueOperation(id);
+}
+function updateV3PaymentQueueOperation(id,patch,expectedStatus){
+ const rows=readV3PaymentQueue(),index=rows.findIndex(op=>op.id===id);
+ if(index<0||(expectedStatus&&rows[index].status!==expectedStatus))return false;
+ rows[index]={...rows[index],...patch};
+ localStorage.setItem(V3_PAYMENT_QUEUE_KEY,JSON.stringify(rows));renderV3PaymentQueue();return true;
+}
+async function retryV3Payment(id){
+ const op=readV3PaymentQueue().find(x=>x.id===id);
+ if(!op||op.userId!==session?.userId||(session.branch!=='All'&&op.branch!==session.branch))return;
+ if(updateV3PaymentQueueOperation(id,{status:'pending',lastError:''},'needs_attention'))await flushV3PaymentQueue();
+}
+async function flushV3PaymentQueue(){
+ if(!session||!cloudReady||!supabaseClient)return;
+ if(!window.v3PaymentQueuePromise)window.v3PaymentQueuePromise=Promise.resolve();
+ window.v3PaymentQueuePromise=window.v3PaymentQueuePromise.catch(()=>{}).then(async()=>{
+  const syncUserId=session.userId,syncBranch=session.branch;
+  const sameSyncSession=()=>!!session&&session.userId===syncUserId&&session.branch===syncBranch;
+  const operationIds=readV3PaymentQueue().filter(op=>op.userId===syncUserId&&(syncBranch==='All'||op.branch===syncBranch)&&['pending','sending'].includes(op.status)).map(op=>op.id);
+  for(const id of operationIds){
+   if(!sameSyncSession())break;
+   const op=readV3PaymentQueue().find(item=>item.id===id);
+   if(!op||op.userId!==syncUserId||(syncBranch!=='All'&&op.branch!==syncBranch)||!['pending','sending'].includes(op.status))continue;
+   if(!updateV3PaymentQueueOperation(id,{status:'sending',lastError:''}))continue;
+   const sending=readV3PaymentQueue().find(item=>item.id===id);if(!sending||sending.status!=='sending')continue;
+   let result;
+   try{result=await supabaseClient.rpc('v3_record_additional_retail_payment',{p_sale_type:sending.saleType,p_sale_id:sending.saleId,p_amount:sending.amount,p_payment_method:sending.method,p_client_operation_id:sending.clientOperationId,p_reference_number:sending.reference||null,p_notes:sending.notes||null});}
+   catch(e){
+    if(!sameSyncSession())break;
+    updateV3PaymentQueueOperation(id,{status:'pending',lastError:e.message||String(e)},'sending');break;
+   }
+   if(!sameSyncSession())break;
+   if(result.error){
+    const status=v3PermanentSaleError(result.error)?'needs_attention':'pending';
+    updateV3PaymentQueueOperation(id,{status,lastError:result.error.message||'Payment confirmation not received'},'sending');
+    if(status==='pending')break;continue;
+   }
+   updateV3PaymentQueueOperation(id,{status:'confirmed',paymentId:result.data,confirmedAt:new Date().toISOString(),lastError:'Payment ID '+result.data+' confirmed'},'sending');
+  }
+ });
+ return window.v3PaymentQueuePromise;
+}
+let v3PaymentSubmitting=false;
+async function recordV3Payment(){
+ if(v3PaymentSubmitting){alert('A payment is already being saved. Wait for its confirmation before starting another.');return;}
+ if(!session){alert('Sign in before recording a payment.');return;}
+ const type=$('v3PaymentSaleType').value,sale=Number($('v3PaymentSale').value),amount=Number($('v3PaymentAmount').value),method=$('v3PaymentMethod').value,reference=$('v3PaymentReference').value.trim(),notes=$('v3PaymentNotes').value.trim();
+ if(!sale||!Number.isFinite(amount)||amount<=0){alert('Select a sale and enter an amount greater than zero.');return;}
+ if(method==='Airtel Money'&&!reference){alert('Enter the Airtel Money transaction reference.');return;}
+ const saleRow=(type==='retail'?v3RetailSalesCache:v3HandsetSalesCache).find(x=>Number(x.id)===sale);
+ if(!saleRow){alert('Refresh the sales list before recording this payment.');return;}
+ if(session.branch!=='All'&&saleRow.branch_name!==session.branch){alert('This sale is outside your active branch. Refresh the sales list and try again.');return;}
+ v3PaymentSubmitting=true;
+ try{
+  const op={id:crypto.randomUUID(),userId:session.userId,branch:saleRow.branch_name,saleType:type,saleId:sale,amount,method,reference,notes,clientOperationId:crypto.randomUUID(),status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const q=readV3PaymentQueue();q.push(op);writeV3PaymentQueue(q);
+  $('v3PaymentAmount').value='';$('v3PaymentReference').value='';$('v3PaymentNotes').value='';
+  if(cloudReady)await flushV3PaymentQueue();
+  const current=readV3PaymentQueue().find(x=>x.id===op.id);
+  if(current?.status==='confirmed'){await renderRetail();await renderV3Payments();alert('Payment recorded and confirmed. Ledger entry ID: '+current.paymentId);}
+  else if(current?.status==='needs_attention')alert('Payment needs review: '+current.lastError);
+  else alert('Payment attempt saved on this device. Do not enter it again; it will retry with the same operation ID when the cloud connection is available.');
+ }finally{v3PaymentSubmitting=false;}
+}
+async function renderRetailProfit(){
+ const box=$('retailProfitTable');
+ try{
+  const {data,error}=await supabaseClient.from('v3_retail_profit_by_branch').select('*').order('branch_name');
+  if(error)throw error;
+  const rows=data||[];
+  box.innerHTML=rows.length?'<table><thead><tr><th>Branch</th><th>Sales revenue</th><th>Cash collected</th><th>Outstanding</th><th>Cost of goods</th><th>Gross profit</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.branch_name)+'</td><td>'+money(r.revenue)+'</td><td>'+money(r.collected)+'</td><td>'+money(r.outstanding)+'</td><td>'+money(r.cost_of_goods)+'</td><td><b>'+money(r.gross_profit)+'</b></td></tr>').join('')+'</tbody></table>':'<div class="empty">No retail or handset sales are available for reporting yet.</div>';
+ }catch(e){
+  box.innerHTML='<div class="note">Costing and profit report requires migration 202612190003_raysis_v3_costing_profit_reports.sql. '+esc(e.message||e)+'</div>';
+ }
+}
+function refreshPurchaseProducts(){
+ const branch=$('retailPurchaseBranch').value;
+ const items=retailProducts.filter(p=>p.active&&p.branch_name===branch);
+ $('retailPurchaseProduct').innerHTML=items.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.sku)+' • '+esc(p.product_name)+'</option>').join('')||'<option value="">No active products for this branch</option>';
+}
+function refreshTransferDestination(){
+ const id=Number($('retailTransferProduct').value),product=retailProducts.find(p=>Number(p.id)===id);
+ if(session&&session.branch==='All'&&product){
+  $('retailTransferDestination').value=product.branch_name==='Mansa'?'Chinsali':'Mansa';
+ }
+}
+async function renderPurchasingTransfers(){
+ const supplierBox=$('retailSupplierTable'),transferBox=$('retailTransferTable');
+ try{
+  const [sup,trs,purchases]=await Promise.all([
+   supabaseClient.from('retail_suppliers').select('*').eq('active',true).order('supplier_name'),
+   supabaseClient.from('retail_transfers').select('*').order('created_at',{ascending:false}).limit(50),
+   supabaseClient.from('retail_purchases').select('*').order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(sup.error)throw sup.error;if(trs.error)throw trs.error;if(purchases.error)throw purchases.error;
+  const suppliers=sup.data||[],transfers=trs.data||[],purchaseRows=purchases.data||[];
+  $('retailPurchaseSupplier').innerHTML=suppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Add a supplier first</option>';
+  const transferProducts=retailProducts.filter(p=>p.active&&(session.branch==='All'||p.branch_name===session.branch));
+  $('retailTransferProduct').innerHTML=transferProducts.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.branch_name)+' • '+esc(p.sku)+' • '+esc(p.product_name)+' ('+Number(p.quantity_on_hand)+')</option>').join('')||'<option value="">No source products</option>';
+  if(session.branch!=='All'){$('retailPurchaseBranch').value=session.branch;$('retailPurchaseBranch').disabled=true;}
+  else $('retailPurchaseBranch').disabled=false;
+  if(session.branch!=='All'){
+   $('retailTransferDestination').value=session.branch==='Mansa'?'Chinsali':'Mansa';
+   $('retailTransferDestination').disabled=true;
+  }else $('retailTransferDestination').disabled=false;
+  refreshPurchaseProducts();
+  refreshTransferDestination();
+  supplierBox.innerHTML=suppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th></tr></thead><tbody>'+suppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No suppliers saved yet.</div>';
+  const supplierNames=Object.fromEntries(suppliers.map(s=>[Number(s.id),s.supplier_name]));
+  $('retailPurchaseHistory').innerHTML=purchaseRows.length?'<table><thead><tr><th>Date</th><th>Reference</th><th>Branch</th><th>Supplier</th><th>Invoice</th><th>Total</th></tr></thead><tbody>'+purchaseRows.map(p=>'<tr><td>'+esc(new Date(p.created_at).toLocaleString())+'</td><td>'+esc(p.purchase_reference)+'</td><td>'+esc(p.branch_name)+'</td><td>'+esc(supplierNames[Number(p.supplier_id)]||('Supplier #'+p.supplier_id))+'</td><td>'+esc(p.supplier_invoice||'—')+'</td><td>'+money(p.subtotal)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No supplier purchases recorded yet.</div>';
+  transferBox.innerHTML=transfers.length?'<table><thead><tr><th>Reference</th><th>Route</th><th>SKU</th><th>Qty</th><th>Status</th><th>Action</th></tr></thead><tbody>'+transfers.map(t=>{
+   let action='';
+   if(t.status==='draft'&&(session.branch==='All'||session.branch===t.source_branch))action='<button class="small" onclick="dispatchRetailTransfer('+Number(t.id)+')">Dispatch</button>';
+   if(t.status==='dispatched'&&(session.branch==='All'||session.branch===t.destination_branch))action='<button class="small" onclick="receiveRetailTransfer('+Number(t.id)+')">Confirm receipt</button>';
+   return '<tr><td>'+esc(t.transfer_reference)+'</td><td>'+esc(t.source_branch)+' → '+esc(t.destination_branch)+'</td><td>'+esc(t.sku)+'</td><td>'+Number(t.quantity)+'</td><td>'+esc(t.status)+'</td><td>'+action+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">No branch transfers yet.</div>';
+ }catch(e){
+  supplierBox.innerHTML='<div class="note">Purchasing/transfer tables are not ready. Apply migration 202612190002_raysis_v3_purchasing_transfers.sql. '+esc(e.message||e)+'</div>';
+  transferBox.innerHTML='';
+ }
+}
+async function saveRetailSupplier(){
+ if(!session||!cloudReady)return;
+ const name=$('retailSupplierName').value.trim();
+ if(!name){alert('Enter the supplier name.');return;}
+ try{
+  const {error}=await supabaseClient.from('retail_suppliers').insert({supplier_name:name,contact_person:$('retailSupplierContact').value.trim()||null,phone:$('retailSupplierPhone').value.trim()||null,created_by:session.userId});
+  if(error)throw error;
+  ['retailSupplierName','retailSupplierContact','retailSupplierPhone'].forEach(id=>$(id).value='');
+  await renderPurchasingTransfers();alert('Supplier saved.');
+ }catch(e){alert('Supplier could not be saved: '+(e.message||e));}
+}
+async function receiveSupplierPurchase(){
+ if(!session||!cloudReady)return;
+ const branch=$('retailPurchaseBranch').value,supplier=Number($('retailPurchaseSupplier').value),product=Number($('retailPurchaseProduct').value),qty=Number($('retailPurchaseQty').value),cost=Number($('retailPurchaseCost').value),invoice=$('retailPurchaseInvoice').value.trim();
+ if(!supplier||!product||!Number.isFinite(qty)||qty<=0||!Number.isFinite(cost)||cost<0){alert('Select supplier and product, then enter a valid quantity and unit cost.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive purchases for your assigned branch.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('receive_retail_purchase',{p_branch:branch,p_supplier_id:supplier,p_supplier_invoice:invoice||null,p_lines:[{product_id:product,quantity:qty,unit_cost:cost}],p_notes:null});
+  if(error)throw error;
+  $('retailPurchaseStatus').textContent='Purchase received. Reference ID: '+data;
+  ['retailPurchaseQty','retailPurchaseCost','retailPurchaseInvoice'].forEach(id=>$(id).value='');
+  await renderRetail();alert('Supplier purchase received and stock updated.');
+ }catch(e){alert('Purchase receipt failed: '+(e.message||e));}
+}
+async function createRetailTransfer(){
+ if(!session||!cloudReady)return;
+ const product=Number($('retailTransferProduct').value),qty=Number($('retailTransferQty').value),destination=$('retailTransferDestination').value,reason=$('retailTransferReason').value.trim();
+ if(!product||!Number.isFinite(qty)||qty<=0){alert('Select a source product and enter a valid quantity.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('create_retail_transfer',{p_source_product_id:product,p_quantity:qty,p_destination_branch:destination,p_reason:reason||null});
+  if(error)throw error;
+  $('retailTransferQty').value='';$('retailTransferReason').value='';
+  await renderRetail();alert('Draft transfer created. Dispatch it when the goods leave the source branch. Transfer ID: '+data);
+ }catch(e){alert('Transfer could not be created: '+(e.message||e));}
+}
+async function dispatchRetailTransfer(id){
+ if(!confirm('Dispatch this transfer? Source stock will be deducted.'))return;
+ try{const {error}=await supabaseClient.rpc('dispatch_retail_transfer',{p_transfer_id:id});if(error)throw error;await renderRetail();alert('Transfer dispatched.');}
+ catch(e){alert('Dispatch failed: '+(e.message||e));}
+}
+async function receiveRetailTransfer(id){
+ if(!confirm('Confirm that the goods have physically arrived? Destination stock will increase.'))return;
+ try{const {error}=await supabaseClient.rpc('receive_retail_transfer',{p_transfer_id:id});if(error)throw error;await renderRetail();alert('Transfer received and destination stock updated.');}
+ catch(e){alert('Receipt failed: '+(e.message||e));}
+}
+
+async function saveRetailProduct(){
+ if(!session||!cloudReady){alert('Sign in with an active cloud connection first.');return;}
+ const branch=$('retailBranch').value,sku=$('retailSku').value.trim(),name=$('retailName').value.trim(),category=$('retailCategory').value.trim()||'General',price=Number($('retailPrice').value),reorder=Number($('retailReorder').value||0);
+ if(!sku||!name||!Number.isFinite(price)||price<0||!Number.isFinite(reorder)||reorder<0){alert('Enter a SKU, product name, valid price and reorder quantity.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only add products to your permitted branch.');return;}
+ try{
+  const {error}=await supabaseClient.from('retail_products').insert({branch_name:branch,sku,product_name:name,category,selling_price:price,reorder_level:reorder,created_by:session.userId});
+  if(error)throw error;clearRetailProduct();await renderRetail();alert('Product saved to '+branch+' catalogue.');
+ }catch(e){alert('Product could not be saved: '+(e.message||e));}
+}
+async function receiveRetailStock(){
+ if(!session||!cloudReady)return;
+ const id=Number($('retailReceiveProduct').value),qty=Number($('retailReceiveQty').value),reason=$('retailReceiveReason').value.trim()||'Stock received';
+ if(!id||!Number.isFinite(qty)||qty<=0){alert('Select a product and enter a quantity greater than zero.');return;}
+ try{
+  const {error}=await supabaseClient.rpc('receive_retail_stock',{p_product_id:id,p_quantity:qty,p_reason:reason});
+  if(error)throw error;$('retailReceiveQty').value='';$('retailReceiveReason').value='';await renderRetail();alert('Retail stock receipt recorded.');
+ }catch(e){alert('Stock receipt failed: '+(e.message||e));}
+}
+async function sellRetailProduct(){
+ if(!session){alert('Sign in before recording a sale.');return;}
+ const id=Number($('retailSaleProduct').value),qty=Number($('retailSaleQty').value),customer=$('retailCustomer').value.trim(),phone=$('retailPhone').value.trim(),paid=Number($('retailPaid').value||0),method=$('retailPayment').value,reference=$('retailPaymentRef').value.trim();
+ if(!id||!Number.isFinite(qty)||qty<=0||!customer||!Number.isFinite(paid)||paid<0){alert('Select a product and enter a valid quantity, customer and amount paid.');return;}
+ if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the transaction reference and customer phone.');return;}
+ if(v3SaleSubmitting){alert('A sale is already being submitted. Wait for its confirmation before starting another.');return;}
+ const product=readV3Cache(V3_RETAIL_CACHE_PREFIX)?.products?.find(p=>Number(p.id)===id&&p.active);
+ if(!product){alert('This product is not in the saved catalogue. Connect and refresh the retail page first.');return;}
+ const available=Number(product.quantity_on_hand)-v3ReservedRetail(id);
+ if(qty>available){alert('Only '+Math.max(0,available)+' units are available in the saved stock snapshot after local reservations.');return;}
+ const total=Number(product.selling_price)*qty;if(paid>total){alert('Amount paid cannot exceed the sale total.');return;}
+ v3SaleSubmitting=true;
+ try{
+  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:product.branch_name,type:'retail',rpc:'record_retail_sale_idempotent',args:{p_product_id:id,p_quantity:qty,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null,p_expected_unit_price:Number(product.selling_price)},meta:{receipt:'RYS-OFF-'+Date.now(),productName:product.product_name,sku:product.sku,unitPrice:Number(product.selling_price),total,quantity:qty,customer,phone,branch:product.branch_name},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const rows=readV3SaleQueue();rows.push(op);writeV3SaleQueue(rows);
+  ['retailCustomer','retailPhone','retailPaymentRef'].forEach(k=>$(k).value='');$('retailPaid').value='0';$('retailSaleQty').value='1';
+  if(cloudReady)await flushV3SaleQueue();
+  const current=readV3SaleQueue().find(x=>x.id===op.id);
+  if(current?.status==='needs_attention')alert('Sale needs review: '+current.lastError);
+  else alert('Retail sale captured. '+(cloudReady?'It has been sent for cloud confirmation.':'Saved offline with a local stock reservation; it will sync when internet returns.'));
+  if(cloudReady)await renderRetail();else renderRetailOffline();
+ }finally{v3SaleSubmitting=false;}
+}
+
+
+function refreshPhoneTransferDestination(){
+ const id=Number($('phoneTransferDevice').value);
+ const device=retailPhoneDevicesCache.find(d=>Number(d.id)===id);
+ if(device){
+  $('phoneTransferDestination').value=device.current_branch==='Mansa'?'Chinsali':'Mansa';
+ }
+}
+async function openPhoneServiceCase(){
+ if(!session||!cloudReady)return;
+ const device=Number($('phoneCaseDevice').value),type=$('phoneCaseType').value,sale=Number($('phoneCaseSale').value)||null;
+ const customer=$('phoneCaseCustomer').value.trim(),phone=$('phoneCasePhone').value.trim(),issue=$('phoneCaseIssue').value.trim();
+ const start=$('phoneCaseWarrantyStart').value||null,end=$('phoneCaseWarrantyEnd').value||null;
+ if(!device||!customer||!issue){alert('Select a handset and enter the customer name and fault / return reason.');return;}
+ if(['return','warranty'].includes(type)&&!sale){alert('Select the original handset sale for a return or warranty claim.');return;}
+ if(type==='warranty'){
+  const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  if(!start||!end||start>today||end<today||end<start){alert('Enter a warranty start date that has begun and an end date that has not expired.');return;}
+ }
+ try{
+  const {data,error}=await supabaseClient.rpc('open_phone_service_case',{p_device_id:device,p_case_type:type,p_customer_name:customer,p_customer_phone:phone||null,p_issue_description:issue,p_phone_sale_id:sale,p_warranty_start:start,p_warranty_end:end});
+  if(error)throw error;
+  ['phoneCaseCustomer','phoneCasePhone','phoneCaseIssue','phoneCaseWarrantyStart','phoneCaseWarrantyEnd'].forEach(id=>$(id).value='');
+  await renderPhones();alert('After-sales case opened. Case ID: '+data);
+ }catch(e){alert('Could not open after-sales case: '+(e.message||e));}
+}
+async function updatePhoneServiceCase(id){
+ const status=$('phoneCaseStatus'+id).value,resolution=$('phoneCaseResolution'+id).value,refund=Number($('phoneCaseRefund'+id).value||0);
+ if(status==='resolved'&&!confirm('Resolve this case with disposition: '+resolution.replaceAll('_',' ')+'? This updates handset stock status.'))return;
+ try{
+  const {error}=await supabaseClient.rpc('update_phone_service_case',{p_case_id:id,p_status:status,p_resolution:status==='resolved'?resolution:null,p_refund_amount:refund,p_resolution_notes:null});
+  if(error)throw error;await renderPhones();alert('Service case updated.');
+ }catch(e){alert('Could not update service case: '+(e.message||e));}
+}
+
+async function createPhoneTransfer(){
+ if(!session||!cloudReady)return;
+ const device=Number($('phoneTransferDevice').value),destination=$('phoneTransferDestination').value,reason=$('phoneTransferReason').value.trim();
+ if(!device){alert('Select an available handset.');return;}
+ try{
+  const {data,error}=await supabaseClient.rpc('create_phone_transfer',{p_device_id:device,p_destination_branch:destination,p_reason:reason||null});
+  if(error)throw error;
+  $('phoneTransferReason').value='';
+  await renderPhones();alert('Handset transfer created. Dispatch it when the phone physically leaves the source branch. Reference ID: '+data);
+ }catch(e){alert('Could not create handset transfer: '+(e.message||e));}
+}
+async function dispatchPhoneTransfer(id){
+ if(!confirm('Dispatch this handset? It will be marked in transit and cannot be sold.'))return;
+ try{const {error}=await supabaseClient.rpc('dispatch_phone_transfer',{p_transfer_id:id});if(error)throw error;await renderPhones();alert('Handset dispatched.');}
+ catch(e){alert('Handset dispatch failed: '+(e.message||e));}
+}
+async function receivePhoneTransfer(id){
+ if(!confirm('Confirm that this exact handset and IMEI have physically arrived at your branch?'))return;
+ try{const {error}=await supabaseClient.rpc('receive_phone_transfer',{p_transfer_id:id});if(error)throw error;await renderPhones();alert('Handset received. Its branch has been updated.');}
+ catch(e){alert('Handset receipt failed: '+(e.message||e));}
+}
+
+function renderPhonesOffline(){
+ const cached=readV3Cache(V3_PHONE_CACHE_PREFIX);
+ if(!cached?.devices){$('phoneDevicesTable').innerHTML='<div class="note">No saved handset register for this account and branch. Connect once and open Retail & Electronics to cache it.</div>';return false;}
+ retailPhoneCatalogue=cached.catalogues||[];const devices=cached.devices.filter(d=>d.stock_status==='in_stock'&&(session.branch==='All'||d.current_branch===session.branch));
+ retailPhoneDevicesCache=devices;const reserved=v3ReservedHandsets(),available=devices.filter(d=>!reserved.has(Number(d.id)));
+ $('phoneSaleDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No cached handset available</option>';
+ $('phoneDevicesTable').innerHTML='<div class="note">Offline handset snapshot: '+esc(new Date(cached.cachedAt).toLocaleString())+'. Local reservations are not shared with other devices.</div><table><thead><tr><th>Inventory</th><th>Branch</th><th>Model</th><th>IMEI</th><th>Price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.imei1)+'</td><td>'+money(d.selling_price)+'</td><td>'+(reserved.has(Number(d.id))?'<span class="tag partial">Reserved here</span>':'<span class="tag paid">Available in cache</span>')+'</td></tr>').join('')+'</tbody></table>';
+ $('phoneSalesTable').innerHTML='<div class="note">Offline handset sales remain in the sync queue until confirmed by the server.</div>';return true;
+}
+async function renderPhones(){
+ if(!session)return;
+ if(!supabaseClient||!cloudReady){renderPhonesOffline();return;}
+ $('phoneDevicesTable').textContent='Loading handset register…';
+ try{
+  const [cr,dr,sr,tr,svc,phoneSupplierResult,phonePurchaseResult]=await Promise.all([
+   supabaseClient.from('phone_catalogue').select('*').eq('active',true).order('brand'),
+   supabaseClient.from('phone_devices').select('*').order('created_at',{ascending:false}),
+   supabaseClient.from('phone_sales').select('*').order('created_at',{ascending:false}).limit(50),
+   supabaseClient.from('phone_transfers').select('*').order('created_at',{ascending:false}).limit(50),
+   supabaseClient.from('phone_service_cases').select('*').order('opened_at',{ascending:false}).limit(50),
+   supabaseClient.from('phone_suppliers').select('*').eq('active',true).order('supplier_name'),
+   supabaseClient.from('phone_purchases').select('*,supplier:phone_suppliers(supplier_name)').order('purchase_date',{ascending:false}).limit(50)
+  ]);
+  if(cr.error)throw cr.error;if(dr.error)throw dr.error;if(sr.error)throw sr.error;if(tr.error)throw tr.error;if(svc.error)throw svc.error;
+  if(phoneSupplierResult.error)throw phoneSupplierResult.error;if(phonePurchaseResult.error)throw phonePurchaseResult.error;
+  const catalogues=cr.data||[],devices=dr.data||[],sales=sr.data||[],transfers=tr.data||[],serviceCases=svc.data||[];
+  const phoneSuppliers=phoneSupplierResult.data||[],phonePurchases=phonePurchaseResult.data||[];
+  retailPhoneCatalogue=catalogues;
+  $('phonePurchaseSupplier').innerHTML=phoneSuppliers.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.supplier_name)+'</option>').join('')||'<option value="">Register a supplier first</option>';
+  if(!$('phonePurchaseItemsRows').querySelector('.phone-purchase-row'))addPhonePurchaseItemRow();else refreshPhonePurchaseItemCatalogueOptions();
+  if(session.branch!=='All'){$('phonePurchaseBranch').value=session.branch;$('phonePurchaseBranch').disabled=true;}else $('phonePurchaseBranch').disabled=false;
+  $('phoneSuppliersTable').innerHTML=phoneSuppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th></tr></thead><tbody>'+phoneSuppliers.map(s=>'<tr><td>'+esc(s.supplier_name)+'</td><td>'+esc(s.contact_person||'—')+'</td><td>'+esc(s.phone||'—')+'</td><td>'+esc(s.email||'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset suppliers registered yet.</div>';
+  $('phonePurchasesTable').innerHTML=phonePurchases.length?'<table><thead><tr><th>Date</th><th>Purchase ref</th><th>Supplier</th><th>Supplier invoice</th><th>Branch</th><th>Items</th><th>Total cost</th></tr></thead><tbody>'+phonePurchases.map(p=>'<tr><td>'+esc(p.purchase_date)+'</td><td>'+esc(p.purchase_reference)+'</td><td>'+esc(p.supplier?.supplier_name||'—')+'</td><td>'+esc(p.supplier_invoice||'—')+'</td><td>'+esc(p.branch_name)+'</td><td>'+Number(p.item_count)+'</td><td>'+money(p.total_cost)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset purchases recorded yet.</div>';
+  retailPhoneCatalogue=catalogues;writeV3Cache(V3_PHONE_CACHE_PREFIX,{catalogues,devices:devices.filter(d=>d.stock_status==='in_stock')});
+  $('phoneCatalogueSelect').innerHTML=catalogues.map(p=>'<option value="'+Number(p.id)+'">'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('')||'<option value="">Create a phone model first</option>';
+  if(session.branch!=='All')$('phoneBranch').value=session.branch;
+  $('phoneBranch').disabled=session.branch!=='All';
+  const available=devices.filter(d=>d.stock_status==='in_stock');
+  $('phoneSaleDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
+  retailPhoneDevicesCache=available;
+  $('phoneTransferDevice').innerHTML=available.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • IMEI '+esc(d.imei1)+'</option>').join('')||'<option value="">No available handsets</option>';
+  if(session.branch!=='All'){$('phoneTransferDestination').value=session.branch==='Mansa'?'Chinsali':'Mansa';$('phoneTransferDestination').disabled=true;}
+  else $('phoneTransferDestination').disabled=false;
+  refreshPhoneTransferDestination();
+  $('phoneTransferTable').innerHTML=transfers.length?'<table><thead><tr><th>Reference</th><th>Inventory</th><th>IMEI</th><th>Route</th><th>Status</th><th>Action</th></tr></thead><tbody>'+transfers.map(t=>{
+   let action='';
+   if(t.status==='draft'&&(session.branch==='All'||session.branch===t.source_branch))action='<button class="small" onclick="dispatchPhoneTransfer('+Number(t.id)+')">Dispatch</button>';
+   if(t.status==='dispatched'&&(session.branch==='All'||session.branch===t.destination_branch))action='<button class="small" onclick="receivePhoneTransfer('+Number(t.id)+')">Confirm receipt</button>';
+   return '<tr><td>'+esc(t.transfer_reference)+'</td><td>'+esc(t.inventory_code)+'</td><td>'+esc(t.imei1)+'</td><td>'+esc(t.source_branch)+' → '+esc(t.destination_branch)+'</td><td>'+esc(t.status)+'</td><td>'+action+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">No handset transfers yet.</div>';
+  const caseDevices=devices.filter(d=>['sold','returned','in_stock','under_repair'].includes(d.stock_status));
+  $('phoneCaseDevice').innerHTML=caseDevices.map(d=>'<option value="'+Number(d.id)+'">'+esc(d.current_branch)+' • '+esc(d.inventory_code)+' • '+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+' • '+esc(d.stock_status)+'</option>').join('')||'<option value="">No eligible handsets</option>';
+  $('phoneCaseSale').innerHTML=sales.map(s=>'<option value="'+Number(s.id)+'">'+esc(s.receipt_number)+' • '+esc(s.brand)+' '+esc(s.model)+' • '+esc(s.customer_name)+'</option>').join('')||'<option value="">No handset sales</option>';
+  $('phoneServiceCasesTable').innerHTML=serviceCases.length?'<table><thead><tr><th>Case</th><th>Type</th><th>Inventory</th><th>Customer</th><th>Issue</th><th>Status</th><th>Resolution</th><th>Refund record (K)</th><th>Action</th></tr></thead><tbody>'+serviceCases.map(k=>{
+   const closed=['resolved','rejected'].includes(k.status);
+   return '<tr><td>'+esc(k.case_reference)+'</td><td>'+esc(k.case_type)+'</td><td>'+esc(k.device_id)+'</td><td>'+esc(k.customer_name)+'</td><td>'+esc(k.issue_description)+'</td><td>'+(closed?esc(k.status):'<select id="phoneCaseStatus'+Number(k.id)+'"><option value="open" '+(k.status==='open'?'selected':'')+'>Open</option><option value="diagnosing" '+(k.status==='diagnosing'?'selected':'')+'>Diagnosing</option><option value="awaiting_parts" '+(k.status==='awaiting_parts'?'selected':'')+'>Awaiting parts</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select>')+'</td><td>'+(closed?esc(k.resolution||'—'):'<select id="phoneCaseResolution'+Number(k.id)+'"><option value="restock">Return to stock</option><option value="returned_to_customer">Release to customer</option><option value="written_off">Write off</option></select>')+'</td><td>'+(closed?money(k.refund_amount):'<input id="phoneCaseRefund'+Number(k.id)+'" type="number" min="0" step="0.01" value="0" style="width:100px">')+'</td><td>'+(closed?'—':'<button class="small" onclick="updatePhoneServiceCase('+Number(k.id)+')">Update case</button>')+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">No after-sales cases recorded yet.</div>';
+  $('phoneDevicesTable').innerHTML=devices.length?'<table><thead><tr><th>Inventory ID</th><th>Branch</th><th>Model</th><th>RAM / storage</th><th>Colour</th><th>IMEI 1</th><th>IMEI 2</th><th>Serial</th><th>Cost</th><th>Selling price</th><th>Status</th></tr></thead><tbody>'+devices.map(d=>'<tr><td>'+esc(d.inventory_code)+'</td><td>'+esc(d.current_branch)+'</td><td>'+esc(d.brand_snapshot)+' '+esc(d.model_snapshot)+'</td><td>'+esc(d.ram_snapshot||'—')+' / '+esc(d.storage_snapshot||'—')+'</td><td>'+esc(d.colour_snapshot||'—')+'</td><td>'+esc(d.imei1)+'</td><td>'+esc(d.imei2||'—')+'</td><td>'+esc(d.serial_number||'—')+'</td><td>'+money(d.purchase_price)+'</td><td>'+money(d.selling_price)+'</td><td><span class="tag '+(d.stock_status==='in_stock'?'paid':d.stock_status==='sold'?'unpaid':'partial')+'">'+esc(d.stock_status)+'</span></td></tr>').join('')+'</tbody></table>':'<div class="empty">No individual handsets registered yet.</div>';
+  $('phoneSalesTable').innerHTML=sales.length?'<table><thead><tr><th>Date</th><th>Receipt</th><th>Device</th><th>Branch</th><th>IMEI</th><th>Total</th><th>Paid</th><th>Customer</th></tr></thead><tbody>'+sales.map(s=>'<tr><td>'+esc(new Date(s.created_at).toLocaleString())+'</td><td>'+esc(s.receipt_number)+'</td><td>'+esc(s.brand)+' '+esc(s.model)+'</td><td>'+esc(s.branch_name)+'</td><td>'+esc(s.imei1)+'</td><td>'+money(s.total_amount)+'</td><td>'+money(s.amount_paid)+'</td><td>'+esc(s.customer_name)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No handset sales yet.</div>';
+ }catch(e){
+  if(!navigator.onLine||!cloudReachable){cloudReachable=false;renderPhonesOffline();return;}
+  $('phoneDevicesTable').innerHTML='<div class="note">Phone registry tables are not ready. Apply the V3 migrations and refresh. '+esc(e.message||e)+'</div>';
+  $('phoneSalesTable').innerHTML='';
+ }
+}
+async function savePhoneSupplier(){
+ if(!session||!cloudReady){alert('Connect to the internet and sign in to manage handset suppliers.');return;}
+ const supplier_name=$('phoneSupplierName').value.trim();
+ if(!supplier_name){alert('Enter the supplier name.');return;}
+ try{
+  const {error}=await supabaseClient.from('phone_suppliers').insert({
+   supplier_name,contact_person:$('phoneSupplierContact').value.trim()||null,
+   phone:$('phoneSupplierPhone').value.trim()||null,email:$('phoneSupplierEmail').value.trim()||null,
+   address:$('phoneSupplierAddress').value.trim()||null,created_by:session.userId
+  });
+  if(error)throw error;
+  ['phoneSupplierName','phoneSupplierContact','phoneSupplierPhone','phoneSupplierEmail','phoneSupplierAddress'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Handset supplier saved.');
+ }catch(e){alert('Supplier could not be saved: '+(e.message||e));}
+}
+let phonePurchaseSubmitting=false;
+function phonePurchaseCatalogueOptions(selected){
+ return '<option value="">Choose model</option>'+retailPhoneCatalogue.map(p=>'<option value="'+Number(p.id)+'" '+(Number(selected)===Number(p.id)?'selected':'')+'>'+esc(p.brand)+' '+esc(p.model)+' '+esc(p.ram||'')+' '+esc(p.storage_capacity||'')+' '+esc(p.colour||'')+'</option>').join('');
+}
+function addPhonePurchaseItemRow(){
+ const host=$('phonePurchaseItemsRows');if(!host)return;
+ const row=document.createElement('div');row.className='panel phone-purchase-row';
+ row.innerHTML='<div class="formgrid"><div class="field span2"><label>Phone model</label><select class="phonePurchaseModel">'+phonePurchaseCatalogueOptions('')+'</select></div>'+
+ '<div class="field"><label>IMEI 1</label><input class="phonePurchaseImei1" inputmode="numeric"></div>'+
+ '<div class="field"><label>IMEI 2 (optional)</label><input class="phonePurchaseImei2" inputmode="numeric"></div>'+
+ '<div class="field"><label>Serial number (optional)</label><input class="phonePurchaseSerial"></div>'+
+ '<div class="field"><label>Unit purchase cost (K)</label><input class="phonePurchaseCost" type="number" min="0" step="0.01"></div>'+
+ '<div class="field"><label>Selling price (K)</label><input class="phonePurchaseSelling" type="number" min="0" step="0.01"></div></div>'+
+ '<div class="actions"><button type="button" class="small secondary" onclick="removePhonePurchaseItemRow(this)">Remove handset</button></div>';
+ host.appendChild(row);
+}
+function removePhonePurchaseItemRow(button){
+ const rows=$('phonePurchaseItemsRows').querySelectorAll('.phone-purchase-row');
+ if(rows.length<=1){alert('A purchase must contain at least one handset.');return;}
+ button.closest('.phone-purchase-row').remove();
+}
+function refreshPhonePurchaseItemCatalogueOptions(){
+ $('phonePurchaseItemsRows').querySelectorAll('.phonePurchaseModel').forEach(select=>{
+  const selected=select.value;select.innerHTML=phonePurchaseCatalogueOptions(selected);
+ });
+}
+async function receivePhonePurchase(){
+ if(!session||!cloudReady){alert('Handset purchases require an internet connection.');return;}
+ if(phonePurchaseSubmitting){alert('A handset purchase is already being submitted.');return;}
+ const supplierId=Number($('phonePurchaseSupplier').value),branch=$('phonePurchaseBranch').value;
+ const purchaseDate=$('phonePurchaseDate').value||new Date().toISOString().slice(0,10);
+ const rows=[...$('phonePurchaseItemsRows').querySelectorAll('.phone-purchase-row')];
+ const items=[];
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],catalogueId=Number(row.querySelector('.phonePurchaseModel').value);
+  const imei1=row.querySelector('.phonePurchaseImei1').value.trim(),imei2=row.querySelector('.phonePurchaseImei2').value.trim();
+  const serial=row.querySelector('.phonePurchaseSerial').value.trim();
+  const cost=Number(row.querySelector('.phonePurchaseCost').value),selling=Number(row.querySelector('.phonePurchaseSelling').value);
+  if(!catalogueId||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(selling)||selling<0){
+   alert('Complete the model, valid IMEI 1, purchase cost and selling price for handset '+(i+1)+'.');return;
+  }
+  items.push({catalogue_id:catalogueId,imei1,imei2:imei2||null,serial_number:serial||null,purchase_price:cost,selling_price:selling});
+ }
+ if(!supplierId||!items.length){alert('Choose a supplier and add at least one handset.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only receive stock for your permitted branch.');return;}
+ const purchasePayload={supplierId,branch,supplierInvoice:$('phonePurchaseInvoice').value.trim()||null,purchaseDate,notes:$('phonePurchaseNotes').value.trim()||null,items};
+ const payloadText=JSON.stringify(purchasePayload),pendingKey='raysis_v3_phone_purchase_pending_'+session.userId+'_'+branch;
+ let pendingPurchase=null;
+ try{pendingPurchase=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch(_){pendingPurchase=null;}
+ if(pendingPurchase&&pendingPurchase.payload!==payloadText){alert('A previous handset purchase is awaiting confirmation. Restore its exact details and retry before starting a different purchase.');return;}
+ const operationId=pendingPurchase?.operationId||crypto.randomUUID();
+ // Persist operation ID and exact payload before sending to make uncertain network retries safe.
+ localStorage.setItem(pendingKey,JSON.stringify({operationId,payload:payloadText,savedAt:new Date().toISOString()}));
+ phonePurchaseSubmitting=true;$('receivePhonePurchaseBtn').disabled=true;
+ try{
+  const {data,error}=await supabaseClient.rpc('receive_phone_purchase',{
+   p_supplier_id:supplierId,p_branch_name:branch,p_supplier_invoice:$('phonePurchaseInvoice').value.trim()||null,
+   p_purchase_date:purchaseDate,p_notes:$('phonePurchaseNotes').value.trim()||null,
+   p_items:items,p_client_operation_id:operationId
+  });
+  if(error){localStorage.removeItem(pendingKey);throw error;}
+  localStorage.removeItem(pendingKey);
+  $('phonePurchaseInvoice').value='';$('phonePurchaseNotes').value='';
+  $('phonePurchaseItemsRows').innerHTML='';addPhonePurchaseItemRow();
+  await renderPhones();alert('Handset purchase received successfully. Purchase record ID: '+data+' ('+items.length+' handset(s)).');
+ }catch(e){alert('Purchase confirmation is uncertain or failed. Keep these exact details and retry; the same operation ID will prevent duplicate receiving. '+(e.message||e));}
+ finally{phonePurchaseSubmitting=false;$('receivePhonePurchaseBtn').disabled=false;}
+}
+async function savePhoneCatalogue(){
+ if(!session||!cloudReady)return;
+ const brand=$('phoneBrand').value.trim(),model=$('phoneModel').value.trim(),variant=$('phoneVariant').value.trim()||null,ram=$('phoneRam').value.trim()||null,storage=$('phoneStorage').value.trim()||null,colour=$('phoneColour').value.trim()||null;
+ if(!brand||!model){alert('Enter the phone brand and model.');return;}
+ try{
+  const {error}=await supabaseClient.from('phone_catalogue').insert({brand,model,variant_code:variant,ram,storage_capacity:storage,colour,created_by:session.userId});
+  if(error)throw error;
+  ['phoneBrand','phoneModel','phoneVariant','phoneRam','phoneStorage','phoneColour'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Phone model saved.');
+ }catch(e){alert('Phone model could not be saved: '+(e.message||e));}
+}
+async function registerPhoneDevice(){
+ if(!session||!cloudReady)return;
+ const catalogueId=Number($('phoneCatalogueSelect').value),catalogue=retailPhoneCatalogue.find(p=>Number(p.id)===catalogueId);
+ const branch=$('phoneBranch').value,imei1=$('phoneImei1').value.trim(),imei2=$('phoneImei2').value.trim()||null,serial=$('phoneSerial').value.trim()||null;
+ const cost=Number($('phonePurchasePrice').value||0),price=Number($('phoneSellingPrice').value);
+ if(!catalogueId||!catalogue||!imei1||!/^[0-9\s-]{14,20}$/.test(imei1)||!Number.isFinite(cost)||cost<0||!Number.isFinite(price)||price<0){alert('Select a model, enter a valid IMEI 1, purchase cost and selling price.');return;}
+ if(session.branch!=='All'&&branch!==session.branch){alert('You can only register stock for your permitted branch.');return;}
+ try{
+  const {error}=await supabaseClient.from('phone_devices').insert({
+   catalogue_id:catalogueId,brand_snapshot:catalogue.brand,model_snapshot:catalogue.model,
+   ram_snapshot:catalogue.ram,storage_snapshot:catalogue.storage_capacity,colour_snapshot:catalogue.colour,
+   imei1,imei2,serial_number:serial,purchase_price:cost,selling_price:price,
+   supplier_name:$('phoneSupplier').value.trim()||null,supplier_reference:$('phoneSupplierRef').value.trim()||null,
+   receiving_branch:branch,current_branch:branch,created_by:session.userId
+  });
+  if(error)throw error;
+  ['phoneImei1','phoneImei2','phoneSerial','phonePurchasePrice','phoneSellingPrice','phoneSupplier','phoneSupplierRef'].forEach(id=>$(id).value='');
+  await renderPhones();alert('Handset registered with a unique inventory ID. Duplicate IMEI or serial values are rejected by the database.');
+ }catch(e){alert('Handset registration failed: '+(e.message||e));}
+}
+async function sellPhoneDevice(){
+ if(!session){alert('Sign in before recording a handset sale.');return;}
+ const id=Number($('phoneSaleDevice').value),customer=$('phoneSaleCustomer').value.trim(),phone=$('phoneSalePhone').value.trim(),paid=Number($('phoneSalePaid').value||0),method=$('phoneSaleMethod').value,reference=$('phoneSaleRef').value.trim();
+ if(!id||!customer||!Number.isFinite(paid)||paid<0){alert('Select an available handset, enter customer name and a valid payment amount.');return;}
+ if(method==='Airtel Money'&&(!reference||!phone)){alert('Airtel Money requires the reference and customer phone number.');return;}
+ if(v3SaleSubmitting){alert('A sale is already being submitted. Wait for its confirmation before starting another.');return;}
+ const device=readV3Cache(V3_PHONE_CACHE_PREFIX)?.devices?.find(d=>Number(d.id)===id&&d.stock_status==='in_stock');
+ if(!device||v3ReservedHandsets().has(id)){alert('This handset is not available in the saved device snapshot or is already reserved on this device.');return;}
+ if(paid>Number(device.selling_price)){alert('Amount paid cannot exceed the handset selling price.');return;}
+ v3SaleSubmitting=true;
+ try{
+  const op={id:crypto.randomUUID(),clientOperationId:crypto.randomUUID(),userId:session.userId,branch:device.current_branch,type:'handset',rpc:'record_phone_sale_idempotent',args:{p_device_id:id,p_customer_name:customer,p_customer_phone:phone||null,p_amount_paid:paid,p_payment_method:method,p_payment_reference:reference||null,p_expected_selling_price:Number(device.selling_price)},meta:{receipt:'RYS-P-OFF-'+Date.now(),inventoryCode:device.inventory_code,brand:device.brand_snapshot,model:device.model_snapshot,imei:device.imei1,total:Number(device.selling_price),customer,phone,branch:device.current_branch},status:'pending',createdAt:new Date().toISOString(),lastError:''};
+  const rows=readV3SaleQueue();rows.push(op);writeV3SaleQueue(rows);
+  ['phoneSaleCustomer','phoneSalePhone','phoneSaleRef'].forEach(k=>$(k).value='');$('phoneSalePaid').value='0';
+  if(cloudReady)await flushV3SaleQueue();
+  const current=readV3SaleQueue().find(x=>x.id===op.id);
+  if(current?.status==='needs_attention')alert('Handset sale needs review: '+current.lastError);
+  else alert('Handset sale captured. '+(cloudReady?'It has been sent for cloud confirmation.':'Saved offline with this handset reserved on this device.'));
+  if(cloudReady)await renderPhones();else renderPhonesOffline();
+ }finally{v3SaleSubmitting=false;}
+}
+let retailPhoneCatalogue=[];let retailPhoneDevicesCache=[];
+// Initialize local records and restore an existing authenticated session.
+loadLocal();
+restoreSession();
 </script>
 </body>
 </html>
